@@ -99,7 +99,7 @@ public partial class MainWindow : Window
             {
                 MessageBox.Show(
                     $"Missing dashboard file:\n{webPath}",
-                    "Xbox Dashboard",
+                    "XSDB",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
 
@@ -125,7 +125,7 @@ public partial class MainWindow : Window
         {
             MessageBox.Show(
                 $"Startup error:\n\n{ex.Message}",
-                "Xbox Dashboard",
+                "XSDB",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
@@ -273,7 +273,13 @@ public partial class MainWindow : Window
             return;
         }
 
-        string? value = urlElement.GetString();
+        string value = urlElement.GetString()?.Trim() ?? "";
+
+        if (string.IsNullOrWhiteSpace(value))
+            return;
+
+        if (!value.Contains("://", StringComparison.Ordinal))
+            value = "https://" + value.TrimStart('/');
 
         if (!Uri.TryCreate(
                 value,
@@ -477,6 +483,12 @@ public partial class MainWindow : Window
             value => _profile.Gamertag = value,
             _profile.Gamertag);
 
+        if (root.TryGetProperty("avatar", out JsonElement avatarElement))
+        {
+            string avatar = avatarElement.GetString() ?? "";
+            _profile.Avatar = ToLocalPath(avatar);
+        }
+
         SetStringProperty(
             root,
             "bio",
@@ -503,6 +515,20 @@ public partial class MainWindow : Window
             "theme",
             value => _profile.Theme = value,
             _profile.Theme);
+
+        if (root.TryGetProperty("tags", out JsonElement tagsElement) &&
+            tagsElement.ValueKind == JsonValueKind.Array)
+        {
+            _profile.Tags = tagsElement
+                .EnumerateArray()
+                .Where(item => item.ValueKind == JsonValueKind.String)
+                .Select(item => item.GetString()?.Trim() ?? "")
+                .Where(item => !string.IsNullOrWhiteSpace(item))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(6)
+                .Select(item => item.Length > 18 ? item[..18] : item)
+                .ToList();
+        }
 
         if (string.IsNullOrWhiteSpace(_profile.Gamertag))
             _profile.Gamertag = _profile.Name;
@@ -561,6 +587,15 @@ public partial class MainWindow : Window
         if (TryGetBoolean(root, "menuButtonOpensGuide", out bool menuGuide))
             _settings.MenuButtonOpensGuide = menuGuide;
 
+        if (TryGetBoolean(root, "showProfileSelectorOnStartup", out bool showProfileSelector))
+            _settings.ShowProfileSelectorOnStartup = showProfileSelector;
+
+        if (root.TryGetProperty("controllerUiStyle", out JsonElement controllerUiStyle))
+        {
+            string style = controllerUiStyle.GetString()?.Trim().ToLowerInvariant() ?? "xbox";
+            _settings.ControllerUiStyle = style == "playstation" ? "playstation" : "xbox";
+        }
+
         if (TryGetBoolean(root, "discordRpc", out bool discordRpc))
             _settings.DiscordRpc = discordRpc;
 
@@ -599,7 +634,7 @@ public partial class MainWindow : Window
             _settings.DiscordRpcLargeImageKey = rpcLargeKey.GetString()?.Trim() ?? "";
 
         if (root.TryGetProperty("discordRpcLargeImageText", out JsonElement rpcLargeText))
-            _settings.DiscordRpcLargeImageText = rpcLargeText.GetString()?.Trim() ?? "Xbox Dashboard";
+            _settings.DiscordRpcLargeImageText = rpcLargeText.GetString()?.Trim() ?? "XSDB";
 
         if (root.TryGetProperty("discordRpcSmallImageKey", out JsonElement rpcSmallKey))
             _settings.DiscordRpcSmallImageKey = rpcSmallKey.GetString()?.Trim() ?? "";
@@ -797,6 +832,15 @@ public partial class MainWindow : Window
 
         if (root.TryGetProperty("description", out JsonElement description))
             game.Description = description.GetString();
+
+        if (root.TryGetProperty("platformBadge", out JsonElement platformBadge))
+            game.PlatformBadge = platformBadge.GetString()?.Trim().ToLowerInvariant() ?? "";
+
+        if (root.TryGetProperty("libraryKind", out JsonElement libraryKind))
+        {
+            string kind = libraryKind.GetString()?.Trim().ToLowerInvariant() ?? "game";
+            game.LibraryKind = kind == "app" ? "app" : "game";
+        }
 
         if (TryGetBoolean(root, "favorite", out bool favorite))
             game.IsFavorite = favorite;
@@ -1006,6 +1050,8 @@ public partial class MainWindow : Window
                     cover = ToWebUri(game.CoverPath),
                     background = ToWebUri(game.BackgroundPath),
                     description = game.Description ?? "",
+                    platformBadge = game.PlatformBadge ?? "",
+                    libraryKind = game.LibraryKind == "app" ? "app" : "game",
                     addedAt = game.AddedAt,
                     lastPlayed = game.LastPlayed,
                     favorite = game.IsFavorite
@@ -1042,26 +1088,27 @@ public partial class MainWindow : Window
     }
 
     private async Task SendNewsToWebAsync()
-{
-    List<NewsItem> news =
-        await _newsService.FetchAsync(
-            _settings.NewsUrl);
-
-    var items = news.Select(item => new
     {
-        title = item.Title,
-        description = item.Description,
-        image = item.Image,
-        action = item.Action,
-        publishedAt = item.PublishedAt
-    });
+        List<NewsItem> news =
+            await _newsService.FetchAsync(
+                _settings.NewsUrl);
 
-    SendWebMessage(new
-    {
-        type = "newsUpdated",
-        items
-    });
-}
+        var items = news.Select(item => new
+        {
+            title = item.Title,
+            description = item.Description,
+            image = item.Image,
+            action = item.Action,
+            publishedAt = item.PublishedAt
+        });
+
+        SendWebMessage(
+            new
+            {
+                type = "newsUpdated",
+                items
+            });
+    }
 
     private void SendProfileToWeb()
     {
@@ -1077,7 +1124,8 @@ public partial class MainWindow : Window
                     bio = _profile.Bio,
                     location = _profile.Location,
                     status = _profile.Status,
-                    theme = _profile.Theme
+                    theme = _profile.Theme,
+                    tags = _profile.Tags
                 }
             });
     }
@@ -1107,6 +1155,8 @@ public partial class MainWindow : Window
                     controllerDeadzone = _settings.ControllerDeadzone,
                     controllerRepeatMs = _settings.ControllerRepeatMs,
                     menuButtonOpensGuide = _settings.MenuButtonOpensGuide,
+                    controllerUiStyle = _settings.ControllerUiStyle,
+                    showProfileSelectorOnStartup = _settings.ShowProfileSelectorOnStartup,
                     discordRpc = _settings.DiscordRpc,
                     discordApplicationId = _settings.DiscordApplicationId,
                     discordRpcShowElapsedTime = _settings.DiscordRpcShowElapsedTime,

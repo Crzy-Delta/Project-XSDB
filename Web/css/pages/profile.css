@@ -1,0 +1,222 @@
+/* XSDB V7 Profile -------------------------------------------------------- */
+
+body.profile-page-mode .dashboard-header {
+    display: none;
+}
+
+body.profile-page-mode #page-root {
+    flex: 1 1 100%;
+    height: 100%;
+}
+
+.profile-page.v7-profile-page {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+.v7-profile-backdrop {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+}
+
+.v7-profile-backdrop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(0deg, rgba(12, 12, 14, .94) 0%, rgba(12, 12, 14, .55) 38%, rgba(12, 12, 14, .18) 100%),
+        linear-gradient(90deg, rgba(10, 10, 12, .12), rgba(10, 10, 12, .42));
+}
+
+.v7-profile-status-bar {
+    position: absolute;
+    z-index: 3;
+    top: 34px;
+    right: 62px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+}
+
+.v7-profile-layout {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(280px, .95fr) minmax(260px, .9fr) minmax(300px, .95fr);
+    gap: clamp(45px, 6vw, 100px);
+    align-items: center;
+    padding: 90px clamp(60px, 9vw, 155px) 70px;
+}
+
+.v7-profile-left {
+    display: flex;
+    flex-direction: column;
+    gap: 50px;
+}
+
+.v7-profile-field {
+    width: min(380px, 100%);
+    padding: 15px 17px;
+    border-radius: 3px;
+    background: rgba(48, 46, 54, .76);
+}
+
+.v7-profile-field.gamertag {
+    padding: 18px 17px;
+}
+
+.v7-profile-field label {
+    display: block;
+    color: rgba(255, 255, 255, .66);
+    font-size: 10px;
+}
+
+.v7-profile-field strong,
+.v7-profile-field span {
+    display: block;
+    margin-top: 3px;
+}
+
+.v7-profile-field.gamertag strong {
+    margin-top: 0;
+    font-size: clamp(25px, 2.4vw, 34px);
+    font-weight: 400;
+}
+
+.v7-profile-tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 9px;
+}
+
+.v7-profile-tag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 22px;
+    padding: 3px 8px;
+    border-radius: 3px;
+    color: #071007;
+    background: var(--accent);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .035em;
+    text-transform: uppercase;
+}
+
+.v7-profile-center {
+    display: grid;
+    place-items: center;
+}
+
+.v7-profile-avatar-large {
+    width: min(250px, 23vw);
+    height: min(250px, 23vw);
+    min-width: 180px;
+    min-height: 180px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: #3b3d42 center / cover no-repeat;
+    border: 2px solid rgba(255, 255, 255, .18);
+    box-shadow: 0 22px 55px rgba(0, 0, 0, .32);
+    font-size: 72px;
+    font-weight: 500;
+}
+
+.v7-profile-right {
+    width: min(330px, 100%);
+    justify-self: end;
+}
+
+.v7-profile-menu-button {
+    width: 100%;
+    min-height: 44px;
+    margin-bottom: 9px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 2px;
+    color: #fff;
+    background: rgba(45, 43, 49, .86);
+    text-align: left;
+}
+
+.v7-profile-menu-button:hover,
+.v7-profile-menu-button.focused {
+    outline: 2px solid var(--accent) !important;
+    outline-offset: 1px !important;
+    box-shadow: none !important;
+}
+
+.v7-profile-menu-button img {
+    width: 18px;
+    height: 18px;
+}
+
+.v7-profile-theme-panel {
+    margin-top: 10px;
+    padding: 13px;
+    background: rgba(45, 43, 49, .88);
+}
+
+.v7-profile-theme-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.v7-profile-theme-header strong {
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.v7-profile-theme-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+}
+
+.v7-profile-theme-dot {
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 50%;
+    background-size: cover;
+    background-position: center;
+}
+
+.v7-profile-theme-dot.selected,
+.v7-profile-theme-dot.focused {
+    outline: 3px solid var(--accent) !important;
+    outline-offset: 3px !important;
+    box-shadow: 0 0 12px rgba(var(--accent-rgb), .45) !important;
+}
+
+@media (max-width: 1000px) {
+    .v7-profile-layout {
+        grid-template-columns: 1fr 1fr;
+        gap: 35px;
+        padding: 80px 45px 50px;
+        overflow: auto;
+    }
+
+    .v7-profile-center {
+        order: -1;
+    }
+
+    .v7-profile-right {
+        justify-self: stretch;
+    }
+}

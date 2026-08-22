@@ -1,6 +1,6 @@
-using System.Text.Json; using XboxDashboard.Models;
 using System.IO;
-
+using System.Text.Json;
+using XboxDashboard.Models;
 namespace XboxDashboard.Services;
 public sealed class SettingsService {
  private readonly string _dir; private readonly string _settings; private readonly string _profile; private static readonly JsonSerializerOptions Opt=new(){WriteIndented=true};

@@ -1,6 +1,5 @@
 using System.Runtime.InteropServices;
 
-
 namespace XboxDashboard.Services;
 
 public sealed class ControllerService : IDisposable

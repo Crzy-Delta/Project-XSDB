@@ -1,0 +1,9 @@
+.controller-hint img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+}
+
+.controller-hints {
+    z-index: 9500;
+}

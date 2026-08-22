@@ -20,6 +20,14 @@ public sealed class Game
     public string? CoverPath { get; set; }
     public string? BackgroundPath { get; set; }
     public string? Description { get; set; }
+
+    // Optional artwork badge shown on the game/app tile.
+    // Supported UI values include: series, steam, epic, battlenet, gog, xbox and pc.
+    public string PlatformBadge { get; set; } = "";
+
+    // Main library category used by the V7 Games / Apps split.
+    public string LibraryKind { get; set; } = "game";
+
     public DateTime AddedAt { get; set; }
     public DateTime? LastPlayed { get; set; }
     public bool IsFavorite { get; set; }

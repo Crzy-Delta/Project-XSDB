@@ -1,6 +1,4 @@
 using Microsoft.Data.Sqlite;
-using System.IO;
-
 using XboxDashboard.Models;
 
 namespace XboxDashboard.Services;
@@ -12,8 +10,8 @@ public sealed class GameService
     private const string Columns = """
         Id, Name, Type, SteamAppId, SteamInstallPath,
         ExecutablePath, LaunchUri, IconPath, CoverPath,
-        BackgroundPath, Description, AddedAt, LastPlayed,
-        IsFavorite, IsHidden
+        BackgroundPath, Description, PlatformBadge, LibraryKind,
+        AddedAt, LastPlayed, IsFavorite, IsHidden
         """;
 
     public GameService(DatabaseService database)
@@ -47,8 +45,7 @@ public sealed class GameService
         connection.Open();
 
         using SqliteCommand command = connection.CreateCommand();
-        command.CommandText =
-            $"SELECT {Columns} FROM Games WHERE Id = $id;";
+        command.CommandText = $"SELECT {Columns} FROM Games WHERE Id = $id;";
         command.Parameters.AddWithValue("$id", id);
 
         using SqliteDataReader reader = command.ExecuteReader();
@@ -66,15 +63,15 @@ public sealed class GameService
             (
                 Name, Type, SteamAppId, SteamInstallPath,
                 ExecutablePath, LaunchUri, IconPath, CoverPath,
-                BackgroundPath, Description, AddedAt, LastPlayed,
-                IsFavorite, IsHidden
+                BackgroundPath, Description, PlatformBadge, LibraryKind,
+                AddedAt, LastPlayed, IsFavorite, IsHidden
             )
             VALUES
             (
                 $name, $type, $steam, $steamPath,
                 $exe, $uri, $icon, $cover,
-                $background, $description, $added, $last,
-                $favorite, $hidden
+                $background, $description, $platformBadge, $libraryKind,
+                $added, $last, $favorite, $hidden
             );
             SELECT last_insert_rowid();
             """;
@@ -102,6 +99,8 @@ public sealed class GameService
                 CoverPath = $cover,
                 BackgroundPath = $background,
                 Description = $description,
+                PlatformBadge = $platformBadge,
+                LibraryKind = $libraryKind,
                 AddedAt = $added,
                 LastPlayed = $last,
                 IsFavorite = $favorite,
@@ -125,9 +124,7 @@ public sealed class GameService
         command.ExecuteNonQuery();
     }
 
-    private static void AddParameters(
-        SqliteCommand command,
-        Game game)
+    private static void AddParameters(SqliteCommand command, Game game)
     {
         command.Parameters.AddWithValue("$name", game.Name);
         command.Parameters.AddWithValue("$type", (int)game.Type);
@@ -139,6 +136,8 @@ public sealed class GameService
         command.Parameters.AddWithValue("$cover", (object?)game.CoverPath ?? DBNull.Value);
         command.Parameters.AddWithValue("$background", (object?)game.BackgroundPath ?? DBNull.Value);
         command.Parameters.AddWithValue("$description", (object?)game.Description ?? DBNull.Value);
+        command.Parameters.AddWithValue("$platformBadge", game.PlatformBadge ?? "");
+        command.Parameters.AddWithValue("$libraryKind", game.LibraryKind == "app" ? "app" : "game");
         command.Parameters.AddWithValue("$added", game.AddedAt.ToString("O"));
         command.Parameters.AddWithValue("$last", (object?)game.LastPlayed?.ToString("O") ?? DBNull.Value);
         command.Parameters.AddWithValue("$favorite", game.IsFavorite ? 1 : 0);
@@ -160,10 +159,12 @@ public sealed class GameService
             CoverPath = reader.IsDBNull(8) ? null : reader.GetString(8),
             BackgroundPath = reader.IsDBNull(9) ? null : reader.GetString(9),
             Description = reader.IsDBNull(10) ? null : reader.GetString(10),
-            AddedAt = DateTime.Parse(reader.GetString(11)),
-            LastPlayed = reader.IsDBNull(12) ? null : DateTime.Parse(reader.GetString(12)),
-            IsFavorite = reader.GetInt32(13) != 0,
-            IsHidden = reader.GetInt32(14) != 0
+            PlatformBadge = reader.IsDBNull(11) ? "" : reader.GetString(11),
+            LibraryKind = reader.IsDBNull(12) ? "game" : reader.GetString(12),
+            AddedAt = DateTime.Parse(reader.GetString(13)),
+            LastPlayed = reader.IsDBNull(14) ? null : DateTime.Parse(reader.GetString(14)),
+            IsFavorite = reader.GetInt32(15) != 0,
+            IsHidden = reader.GetInt32(16) != 0
         };
     }
 }

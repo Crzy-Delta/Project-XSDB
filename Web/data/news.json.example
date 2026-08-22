@@ -1,0 +1,11 @@
+{
+  "items": [
+    {
+      "title": "XSDB News",
+      "description": "This can be loaded from a raw JSON URL or a normal GitHub blob URL.",
+      "image": "https://example.com/image.jpg",
+      "action": "https://github.com/CrazyDelta112/Project-XSDB",
+      "publishedAt": "2026-08-22T12:00:00Z"
+    }
+  ]
+}

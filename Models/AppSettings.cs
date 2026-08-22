@@ -22,11 +22,15 @@ public sealed class AppSettings
     public int ControllerRepeatMs { get; set; } = 125;
     public bool MenuButtonOpensGuide { get; set; } = true;
 
+    // V7 UI preferences.
+    public string ControllerUiStyle { get; set; } = "xbox";
+    public bool ShowProfileSelectorOnStartup { get; set; } = true;
+
     public bool DiscordRpc { get; set; } = true;
     public string DiscordApplicationId { get; set; } = "";
     public bool DiscordRpcShowElapsedTime { get; set; } = true;
     public string DiscordRpcLargeImageKey { get; set; } = "";
-    public string DiscordRpcLargeImageText { get; set; } = "Xbox Dashboard";
+    public string DiscordRpcLargeImageText { get; set; } = "XSDB";
     public string DiscordRpcSmallImageKey { get; set; } = "";
 
     public string NewsUrl { get; set; } = "";

@@ -1,0 +1,137 @@
+/* XSDB V7 Profile Selector ----------------------------------------------- */
+
+body.profile-selecting .dashboard-header,
+body.profile-selecting #page-root,
+body.profile-selecting #controller-hints:not(.visible) {
+    visibility: hidden;
+}
+
+.v7-profile-selector-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at 48% 16%, rgba(24, 72, 120, .34), transparent 43%),
+        radial-gradient(ellipse at 18% 90%, rgba(var(--accent-rgb), .12), transparent 35%),
+        linear-gradient(150deg, #041426 0%, #07172a 54%, #06111f 100%);
+}
+
+.v7-profile-selector-overlay::before,
+.v7-profile-selector-overlay::after {
+    content: "";
+    position: absolute;
+    left: -15%;
+    width: 130%;
+    height: 36%;
+    border-radius: 50%;
+    border: 44px solid rgba(40, 96, 153, .13);
+    transform: rotate(-10deg);
+    pointer-events: none;
+}
+
+.v7-profile-selector-overlay::before {
+    bottom: -15%;
+}
+
+.v7-profile-selector-overlay::after {
+    top: -25%;
+    opacity: .62;
+}
+
+.v7-profile-selector-content {
+    position: relative;
+    z-index: 1;
+    width: min(1100px, calc(100vw - 70px));
+    text-align: center;
+}
+
+.v7-profile-selector-content h1 {
+    margin: 0 0 58px;
+    font-size: clamp(30px, 3vw, 46px);
+    font-weight: 400;
+    letter-spacing: -.035em;
+}
+
+.v7-profile-selector-list {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: clamp(28px, 3vw, 46px);
+    flex-wrap: wrap;
+}
+
+.v7-profile-choice {
+    width: 150px;
+    border: 0;
+    padding: 0;
+    color: #fff;
+    background: transparent;
+    text-align: center;
+}
+
+.v7-profile-choice.focused,
+.v7-profile-choice:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.v7-profile-choice-avatar {
+    width: 124px;
+    height: 124px;
+    margin: 0 auto 15px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border: 3px solid transparent;
+    border-radius: 50%;
+    background: #3a3d43 center / cover no-repeat;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .34);
+    font-size: 42px;
+    font-weight: 500;
+    transition: transform .11s ease, border-color .11s ease, box-shadow .11s ease;
+}
+
+.v7-profile-choice:hover .v7-profile-choice-avatar,
+.v7-profile-choice.focused .v7-profile-choice-avatar,
+.v7-profile-choice:focus-visible .v7-profile-choice-avatar {
+    transform: scale(1.055);
+    border-color: var(--accent);
+    box-shadow:
+        0 0 0 3px rgba(var(--accent-rgb), .22),
+        0 0 23px rgba(var(--accent-rgb), .33),
+        0 18px 44px rgba(0, 0, 0, .45);
+}
+
+.v7-profile-choice-add .v7-profile-choice-avatar {
+    background: #3a3d43;
+    font-size: 60px;
+    font-weight: 300;
+}
+
+.v7-profile-choice strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.v7-profile-choice span {
+    display: block;
+    margin-top: 5px;
+    overflow: hidden;
+    color: rgba(255, 255, 255, .58);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10px;
+}
+
+.v7-profile-selector-hint {
+    margin-top: 46px;
+    color: rgba(255, 255, 255, .42);
+    font-size: 10px;
+}

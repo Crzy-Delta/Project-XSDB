@@ -1,0 +1,181 @@
+/* XSDB V7 Guide ---------------------------------------------------------- */
+
+.guide-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    background: rgba(0, 0, 0, .28);
+    backdrop-filter: none;
+}
+
+.guide-panel.v7-guide-panel {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    bottom: 12px;
+    width: min(342px, calc(100vw - 24px));
+    display: grid;
+    grid-template-rows: 55px minmax(0, 1fr) 50px;
+    overflow: hidden;
+    padding: 0;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, .07);
+    background: rgba(26, 26, 27, .985);
+    box-shadow: 18px 0 48px rgba(0, 0, 0, .55);
+}
+
+.v7-guide-tabs {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    align-items: stretch;
+    padding: 0 7px;
+    border-bottom: 1px solid rgba(255, 255, 255, .12);
+}
+
+.v7-guide-tab {
+    position: relative;
+    border: 0;
+    background: transparent;
+    display: grid;
+    place-items: center;
+    opacity: .56;
+}
+
+.v7-guide-tab img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+}
+
+.v7-guide-tab.active,
+.v7-guide-tab:hover,
+.v7-guide-tab.focused {
+    opacity: 1;
+}
+
+.v7-guide-tab.active::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 0;
+    height: 3px;
+    background: var(--accent);
+}
+
+.v7-guide-body {
+    min-height: 0;
+    overflow: auto;
+    padding: 7px;
+}
+
+.v7-guide-title {
+    padding: 4px 8px 9px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.v7-guide-row {
+    width: 100%;
+    min-height: 48px;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    gap: 9px;
+    align-items: center;
+    padding: 7px 9px;
+    border: 2px solid transparent;
+    border-radius: 1px;
+    color: #fff;
+    background: transparent;
+    text-align: left;
+}
+
+.v7-guide-row:hover,
+.v7-guide-row.focused,
+.v7-guide-row:focus-visible {
+    background: rgba(255, 255, 255, .055);
+    border-color: var(--accent);
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+.v7-guide-row img {
+    width: 19px;
+    height: 19px;
+    object-fit: contain;
+}
+
+.v7-guide-row strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.v7-guide-row small {
+    display: block;
+    margin-top: 2px;
+    overflow: hidden;
+    color: rgba(255, 255, 255, .58);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 9px;
+}
+
+.v7-guide-profile-row {
+    grid-template-columns: 42px minmax(0, 1fr);
+    min-height: 60px;
+}
+
+.v7-guide-profile-row .avatar {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+}
+
+.v7-guide-divider {
+    height: 1px;
+    margin: 6px 7px;
+    background: rgba(255, 255, 255, .12);
+}
+
+.v7-guide-cover {
+    width: 36px;
+    height: 36px;
+    background: #303033 center / cover no-repeat;
+}
+
+.v7-guide-recent {
+    grid-template-columns: 42px minmax(0, 1fr);
+}
+
+.v7-guide-footer {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    border-top: 1px solid rgba(255, 255, 255, .12);
+}
+
+.v7-guide-footer button {
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    background: rgba(255, 255, 255, .02);
+    display: grid;
+    place-items: center;
+}
+
+.v7-guide-footer button:hover,
+.v7-guide-footer button.focused {
+    background: rgba(255, 255, 255, .09);
+    outline: none !important;
+    box-shadow: inset 0 0 0 2px var(--accent) !important;
+}
+
+.v7-guide-footer img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+}

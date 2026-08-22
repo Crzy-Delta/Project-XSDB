@@ -1,0 +1,444 @@
+/* XSDB V7 Full Library ---------------------------------------------------
+   This page intentionally uses its own console-like blue selection color
+   instead of the global accent fill, so a white accent cannot turn an
+   entire navigation row white. */
+
+:root {
+    --v7-library-selected: #107cdb;
+}
+
+.library-shell.v7-library-shell {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: clamp(280px, 23vw, 380px) minmax(0, 1fr);
+    background: #202022;
+}
+
+.v7-library-sidebar {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 28px 18px 20px;
+    overflow: hidden;
+    border-right: 1px solid rgba(255, 255, 255, .12);
+    background: #222224;
+}
+
+.v7-library-profile {
+    margin: 0 10px 22px;
+}
+
+.v7-library-search {
+    height: 48px;
+    margin: 0 10px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 15px;
+    border-radius: 24px;
+    background: #343437;
+}
+
+.v7-library-search img {
+    width: 22px;
+    height: 22px;
+}
+
+.v7-library-search input {
+    min-width: 0;
+    width: 100%;
+    border: 0;
+    outline: 0;
+    color: #fff;
+    background: transparent;
+    font-size: 15px;
+}
+
+.v7-library-nav {
+    display: flex;
+    flex-direction: column;
+}
+
+.v7-library-nav-button {
+    position: relative;
+    width: calc(100% + 36px);
+    margin-left: -18px;
+    min-height: 58px;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 0 30px;
+    border: 0;
+    color: #fff;
+    background: transparent;
+    text-align: left;
+    font-size: 16px;
+}
+
+.v7-library-nav-button img {
+    width: 21px;
+    height: 21px;
+    object-fit: contain;
+}
+
+.v7-library-nav-button .count {
+    color: rgba(255, 255, 255, .58);
+}
+
+.v7-library-nav-button:hover,
+.v7-library-nav-button.focused {
+    background: rgba(255, 255, 255, .07);
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.v7-library-nav-button.active {
+    background: var(--v7-library-selected);
+    color: #fff;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.v7-library-nav-button.active .count {
+    color: rgba(255, 255, 255, .92);
+}
+
+.v7-library-rule {
+    height: 1px;
+    margin: 14px -18px;
+    background: rgba(255, 255, 255, .12);
+}
+
+.v7-library-queue {
+    padding: 3px 13px 0 46px;
+    color: rgba(255, 255, 255, .58);
+    font-size: 14px;
+}
+
+/* Storage ---------------------------------------------------------------- */
+
+.v7-library-storage {
+    margin-top: auto;
+    padding: 20px 10px 0;
+}
+
+.v7-install-line {
+    margin-bottom: 19px;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.v7-install-line strong {
+    display: block;
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.v7-install-line span {
+    color: rgba(255, 255, 255, .62);
+}
+
+.v7-storage-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 78px;
+    gap: 12px;
+    align-items: center;
+}
+
+.v7-storage-copy strong,
+.v7-storage-copy span,
+.v7-storage-copy small {
+    display: block;
+}
+
+.v7-storage-copy strong {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.v7-storage-copy span {
+    margin-top: 3px;
+    color: #fff;
+    font-size: 12px;
+}
+
+.v7-storage-copy small {
+    margin-top: 5px;
+    color: rgba(255, 255, 255, .54);
+    font-size: 9px;
+    line-height: 1.4;
+}
+
+.v7-storage-ring {
+    --used: 0;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background:
+        radial-gradient(circle at center, #222224 80%, transparent 81%),
+        conic-gradient(
+            var(--v7-library-selected) calc(var(--used) * 1%),
+            rgba(255, 255, 255, .12) 0
+        );
+    color: #fff;
+    font-size: 12px;
+}
+
+/* Main ------------------------------------------------------------------- */
+
+.v7-library-main {
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    padding: 45px 56px 70px;
+}
+
+.v7-library-title {
+    margin: 0 0 26px;
+    font-size: clamp(34px, 3vw, 48px);
+    font-weight: 400;
+    letter-spacing: -.03em;
+}
+
+/* Platform/category selector. This replaces the old row of random game art. */
+
+.v7-platform-filter-row {
+    display: flex;
+    gap: 9px;
+    margin-bottom: 22px;
+    overflow-x: auto;
+    padding: 2px 2px 7px;
+    scrollbar-width: thin;
+}
+
+.v7-platform-filter {
+    flex: 0 0 auto;
+
+    width: 82px;
+    height: 58px;
+
+    display: grid;
+    place-items: center;
+
+    padding: 8px;
+
+    border: 2px solid transparent;
+    border-radius: 6px;
+
+    background: #303033;
+
+    transition:
+        border-color .12s ease,
+        background .12s ease,
+        transform .12s ease;
+}
+
+.v7-platform-filter:hover,
+.v7-platform-filter.focused {
+    border-color: rgba(255, 255, 255, .5);
+}
+
+.v7-platform-filter.active {
+    border-color: var(--v7-library-selected);
+    background: rgba(16, 124, 219, .18);
+    box-shadow: inset 0 -3px 0 var(--v7-library-selected);
+}
+
+
+.v7-platform-filter img {
+    width: 100%;
+    height: 100%;
+
+    max-width: 58px;
+    max-height: 38px;
+
+    object-fit: contain;
+}
+
+.v7-platform-filter strong,
+.v7-platform-filter span {
+    display: block;
+}
+
+.v7-platform-filter strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.v7-platform-filter span {
+    margin-top: 2px;
+    color: rgba(255, 255, 255, .55);
+    font-size: 8px;
+}
+
+.v7-platform-filter.all {
+    grid-template-columns: 1fr;
+    min-width: 86px;
+    text-align: center;
+}
+.v7-platform-filter.active {
+    border-color: #107cdb;
+    background: rgba(16, 124, 219, .16);
+}
+
+.v7-platform-filter.active img {
+    transform: scale(1)
+}
+
+/* Game grid -------------------------------------------------------------- */
+
+.v7-library-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 150px);
+    gap: 14px;
+    align-items: start;
+    justify-content: start;
+}
+
+.v7-library-card {
+    position: relative;
+    width: 150px;
+    min-width: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 8px;
+    color: #fff;
+    background: transparent;
+    text-align: left;
+}
+
+.v7-library-cover-wrap {
+    position: relative;
+    width: 150px;
+    height: 150px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #18181a;
+    box-shadow: 0 4px 13px rgba(0, 0, 0, .18);
+}
+
+.v7-library-cover {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    object-position: center;
+}
+
+.v7-library-cover-placeholder {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    border-radius: inherit;
+    background: linear-gradient(145deg, rgba(var(--accent-rgb), .13), #28282b);
+}
+
+.v7-library-cover-placeholder img {
+    width: 32px;
+    height: 32px;
+    opacity: .8;
+}
+
+.v7-library-card:hover .v7-library-cover-wrap,
+.v7-library-card.focused .v7-library-cover-wrap,
+.v7-library-card:focus-visible .v7-library-cover-wrap {
+    outline: 3px solid var(--v7-library-selected);
+    outline-offset: 2px;
+}
+
+.v7-library-card.focused {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.v7-library-caption {
+    padding: 8px 2px 1px;
+}
+
+.v7-library-caption strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.v7-library-caption span {
+    display: block;
+    margin-top: 2px;
+    color: rgba(255, 255, 255, .57);
+    font-size: 9px;
+}
+
+.v7-platform-badge {
+    position: absolute;
+    z-index: 3;
+    left: 7px;
+    bottom: 7px;
+    max-width: 62px;
+    max-height: 23px;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5));
+}
+
+@media (max-width: 1150px) {
+    .library-shell.v7-library-shell {
+        grid-template-columns: 260px minmax(0, 1fr);
+    }
+
+    .v7-library-main {
+        padding: 34px 28px 60px;
+    }
+
+    .v7-library-grid {
+        grid-template-columns: repeat(auto-fill, 142px);
+    }
+
+    .v7-library-card,
+    .v7-library-cover-wrap {
+        width: 142px;
+    }
+
+    .v7-library-cover-wrap {
+        height: 142px;
+    }
+}
+
+@media (max-width: 760px) {
+    .library-shell.v7-library-shell {
+        grid-template-columns: 1fr;
+    }
+
+    .v7-library-sidebar {
+        display: none;
+    }
+
+    .v7-library-main {
+        padding: 26px 18px 50px;
+    }
+
+    .v7-library-grid {
+        grid-template-columns: repeat(auto-fill, 132px);
+    }
+
+    .v7-library-card,
+    .v7-library-cover-wrap {
+        width: 132px;
+    }
+
+    .v7-library-cover-wrap {
+        height: 132px;
+    }
+}

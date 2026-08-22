@@ -4,10 +4,16 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="dark">
-    <title>Xbox Dashboard</title>
+    <title>XSDB</title>
 
     <link rel="stylesheet" href="./css/reset.css">
-    <link rel="stylesheet" href="./css/app.css">
+    <link rel="stylesheet" href="./css/base.css">
+    <link rel="stylesheet" href="./css/pages/library.css">
+    <link rel="stylesheet" href="./css/pages/profile.css">
+    <link rel="stylesheet" href="./css/components/guide.css">
+    <link rel="stylesheet" href="./css/components/profile-selector.css">
+    <link rel="stylesheet" href="./css/features/controller-ui.css">
+    <link rel="stylesheet" href="./css/features/platform-badges.css">
 </head>
 <body data-input-mode="pointer" data-controller-connected="false">
     <div id="dashboard-background" aria-hidden="true"></div>
@@ -20,10 +26,10 @@
                     class="profile-button focusable"
                     data-focus-id="profile"
                     type="button">
-                <div class="avatar" id="profile-avatar">D</div>
+                <div class="avatar" id="profile-avatar">U</div>
                 <div class="profile-copy">
-                    <strong id="profile-name">Unkown User</strong>
-                    <span id="profile-handle">@Unkown User</span>
+                    <strong id="profile-name">User</strong>
+                    <span id="profile-handle">@User</span>
                     <span id="profile-activity" class="profile-activity"></span>
                 </div>
             </button>
@@ -34,7 +40,7 @@
                         data-focus-id="home"
                         type="button"
                         title="Home">
-                    <img src="./assets/icons/home.svg" alt="">
+                    <img src="./assets/icons/home.png" alt="">
                 </button>
 
                 <button class="icon-button focusable"
@@ -42,37 +48,36 @@
                         data-focus-id="library"
                         type="button"
                         title="My games and apps">
-                    <img src="./assets/icons/library.svg" alt="">
+                    <img src="./assets/icons/library.png" alt="">
                 </button>
 
                 <button class="icon-button focusable"
                         data-action="search"
                         type="button"
                         title="Search">
-                    <img src="./assets/icons/search.svg" alt="">
+                    <img src="./assets/icons/search.png" alt="">
                 </button>
-
 
                 <button class="icon-button focusable"
                         data-page="settings"
                         data-focus-id="settings"
                         type="button"
                         title="Settings">
-                    <img src="./assets/icons/settings.svg" alt="">
+                    <img src="./assets/icons/settings.png" alt="">
                 </button>
 
                 <button class="icon-button focusable guide-button"
                         data-action="guide"
                         type="button"
                         title="Guide">
-                    <img src="./assets/icons/guide.svg" alt="">
+                    <img src="./assets/icons/guide.png" alt="">
                 </button>
             </nav>
 
             <div class="system-status">
                 <img id="sound-indicator"
                      class="status-icon"
-                     src="./assets/icons/sound.svg"
+                     src="./assets/icons/sound.png"
                      alt="Sound">
                 <span id="clock">12:05 PM</span>
             </div>
@@ -87,14 +92,19 @@
         <div id="controller-hints" class="controller-hints" aria-hidden="true"></div>
     </div>
 
-    <script src="./js/app.js"></script>
-    <script src="./js/sounds.js"></script>
-    <script src="./js/navigation.js"></script>
-    <script src="./js/guide.js"></script>
-    <script src="./js/home.js"></script>
-    <script src="./js/library.js"></script>
-    <script src="./js/profile.js"></script>
-    <script src="./js/settings.js"></script>
-    <script src="./js/game-editor.js"></script>
+    <script src="./js/core/app.js"></script>
+    <script src="./js/core/sounds.js"></script>
+    <script src="./js/core/navigation.js"></script>
+
+    <script src="./js/features/platforms.js"></script>
+    <script src="./js/features/profile-selector.js"></script>
+    <script src="./js/features/controller-ui.js"></script>
+
+    <script src="./js/components/guide.js"></script>
+    <script src="./js/pages/home.js"></script>
+    <script src="./js/pages/library.js"></script>
+    <script src="./js/pages/profile.js"></script>
+    <script src="./js/pages/settings.js"></script>
+    <script src="./js/components/game-editor.js"></script>
 </body>
 </html>

@@ -1,7 +1,6 @@
 using Microsoft.Data.Sqlite;
 using System.IO;
 
-
 namespace XboxDashboard.Services;
 
 public sealed class DatabaseService
@@ -12,16 +11,12 @@ public sealed class DatabaseService
     public DatabaseService()
     {
         DataDirectory = Path.Combine(
-            Environment.GetFolderPath(
-                Environment.SpecialFolder.ApplicationData),
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "XboxDashboard");
 
         Directory.CreateDirectory(DataDirectory);
 
-        _databasePath = Path.Combine(
-            DataDirectory,
-            "XboxDashboard.db");
-
+        _databasePath = Path.Combine(DataDirectory, "XboxDashboard.db");
         Initialize();
     }
 
@@ -48,6 +43,8 @@ public sealed class DatabaseService
                 CoverPath TEXT NULL,
                 BackgroundPath TEXT NULL,
                 Description TEXT NULL,
+                PlatformBadge TEXT NOT NULL DEFAULT '',
+                LibraryKind TEXT NOT NULL DEFAULT 'game',
                 AddedAt TEXT NOT NULL,
                 LastPlayed TEXT NULL,
                 IsFavorite INTEGER NOT NULL DEFAULT 0,
@@ -57,11 +54,9 @@ public sealed class DatabaseService
 
         command.ExecuteNonQuery();
 
-        EnsureColumn(
-            connection,
-            "Games",
-            "SteamInstallPath",
-            "TEXT NULL");
+        EnsureColumn(connection, "Games", "SteamInstallPath", "TEXT NULL");
+        EnsureColumn(connection, "Games", "PlatformBadge", "TEXT NOT NULL DEFAULT ''");
+        EnsureColumn(connection, "Games", "LibraryKind", "TEXT NOT NULL DEFAULT 'game'");
     }
 
     private static void EnsureColumn(

@@ -1,0 +1,11 @@
+.platform-badge-preview {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.platform-badge-preview img {
+    width: 74px;
+    max-height: 28px;
+    object-fit: contain;
+}

@@ -7,7 +7,7 @@ public sealed class DiscordRpcService : IDisposable
     private DiscordRpcClient? _client;
     private string _applicationId = "";
     private string _largeImageKey = "";
-    private string _largeImageText = "Xbox Dashboard";
+    private string _largeImageText = "XSDB";
     private string _smallImageKey = "";
     private bool _showElapsedTime = true;
 
@@ -28,7 +28,7 @@ public sealed class DiscordRpcService : IDisposable
         _showElapsedTime = showElapsedTime;
         _largeImageKey = largeImageKey?.Trim() ?? "";
         _largeImageText = string.IsNullOrWhiteSpace(largeImageText)
-            ? "Xbox Dashboard"
+            ? "XSDB"
             : largeImageText.Trim();
         _smallImageKey = smallImageKey?.Trim() ?? "";
 
@@ -74,10 +74,10 @@ public sealed class DiscordRpcService : IDisposable
     {
         (string details, string state) = page switch
         {
-            "library" => ("Xbox Dashboard", "Browsing game library"),
-            "settings" => ("Xbox Dashboard", "Customizing settings"),
-            "profile" => ("Xbox Dashboard", "Viewing profile"),
-            _ => ("Xbox Dashboard", "On the home screen")
+            "library" => ("XSDB", "Browsing game library"),
+            "settings" => ("XSDB", "Customizing settings"),
+            "profile" => ("XSDB", "Viewing profile"),
+            _ => ("XSDB", "On the home screen")
         };
 
         SetPresence(
@@ -151,7 +151,7 @@ public sealed class DiscordRpcService : IDisposable
         {
             assets.SmallImageKey = _smallImageKey;
             assets.SmallImageText = string.IsNullOrWhiteSpace(gameName)
-                ? "Xbox Dashboard"
+                ? "XSDB"
                 : gameName;
         }
 
