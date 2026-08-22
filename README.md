@@ -4,6 +4,12 @@ XSDB is the first Xbox Series dashboard recreation with multiple features like c
 
 XSDB is still under development.
 
+## Known Issues
+
+XSDB is still actively being improved. The following issue is known and is currently being worked on:
+
+- Controller input may not work correctly in certain parts of the project. Controller navigation and button behavior are still being refined.
+
 
 ## Features
 
