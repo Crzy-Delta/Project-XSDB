@@ -2,71 +2,179 @@ let focusedElement = null;
 let inputMode = "pointer";
 let lastPointerX = null;
 let lastPointerY = null;
+let pendingFocusRetry = null;
+
+const INTERACTIVE_SELECTOR = [
+    ".focusable",
+    "button:not([disabled])",
+    "input:not([disabled])",
+    "select:not([disabled])",
+    "textarea:not([disabled])",
+    "[role='button']",
+    "[tabindex]:not([tabindex='-1'])",
+    ".game-card",
+    ".library-card",
+    ".library-nav-button",
+    ".v7-library-nav-button",
+    ".guide-action",
+    ".guide-tab",
+    ".source-card",
+    ".steam-item",
+    ".launcher-import-item",
+].join(",");
 
 function setInputMode(mode) {
     if (!["pointer", "keyboard", "controller"].includes(mode))
         return;
 
-    if (inputMode === mode) {
-        window.updateControllerHints?.();
-        return;
-    }
-
     inputMode = mode;
     document.body.dataset.inputMode = mode;
 
     if (mode === "pointer") {
-        document
-            .querySelectorAll(".focused")
-            .forEach(element =>
-                element.classList.remove("focused")
-            );
+        document.querySelectorAll(".focused")
+            .forEach(element => element.classList.remove("focused"));
     } else {
-        refreshSpatialFocus(true);
+        refreshSpatialFocus(false);
     }
 
     window.updateControllerHints?.();
 }
 
 function activeFocusRoot() {
-    const overlayRoot = document.getElementById("overlay-root");
-    const guideRoot = document.getElementById("guide-root");
+    const profileSelector = document.querySelector(".v7-profile-selector-overlay");
+    if (profileSelector)
+        return profileSelector;
 
-    if (overlayRoot?.innerHTML)
+    const overlayRoot = document.getElementById("overlay-root");
+    if (overlayRoot?.childElementCount)
         return overlayRoot;
 
-    if (guideRoot?.innerHTML)
+    const guideRoot = document.getElementById("guide-root");
+    if (guideRoot?.childElementCount)
         return guideRoot;
 
-    return document.getElementById("app");
+    return document.getElementById("app") || document.body;
+}
+
+function isElementVisible(element) {
+    if (!element || !document.body.contains(element) || element.disabled)
+        return false;
+
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+
+    return style.display !== "none" &&
+           style.visibility !== "hidden" &&
+           style.pointerEvents !== "none" &&
+           Number(style.opacity || 1) > 0.01 &&
+           rect.width > 0 && rect.height > 0;
 }
 
 function focusables() {
     const root = activeFocusRoot();
-
     if (!root)
         return [];
 
-    return [...root.querySelectorAll(
-        ".focusable, .game-card, .library-card, .library-nav-button, " +
-        ".settings-nav-button, .profile-action, .guide-action, .guide-tab, " +
-        ".source-card, .wallpaper-card, .color-swatch, .steam-item"
-    )].filter(element => {
-        const style = getComputedStyle(element);
+    const unique = new Set();
+    const items = [];
 
-        return element.offsetParent !== null &&
-               style.visibility !== "hidden" &&
-               style.pointerEvents !== "none" &&
-               !element.disabled;
+    root.querySelectorAll(INTERACTIVE_SELECTOR).forEach(element => {
+        if (unique.has(element) || !isElementVisible(element))
+            return;
+
+        unique.add(element);
+        items.push(element);
     });
+
+    return items;
 }
 
-function setFocused(element, options = {}) {
+function scrollBehavior() {
+    return App.settings?.reducedMotion ? "auto" : "smooth";
+}
+
+function isScrollable(element) {
+    if (!element || element === document.body || element === document.documentElement)
+        return false;
+
+    const style = getComputedStyle(element);
+    const vertical = /(auto|scroll|overlay)/.test(style.overflowY);
+    const horizontal = /(auto|scroll|overlay)/.test(style.overflowX);
+
+    return (vertical && element.scrollHeight > element.clientHeight + 2) ||
+           (horizontal && element.scrollWidth > element.clientWidth + 2);
+}
+
+function scrollableAncestors(element) {
+    const result = [];
+    let current = element?.parentElement;
+
+    while (current && current !== document.body) {
+        if (isScrollable(current))
+            result.push(current);
+        current = current.parentElement;
+    }
+
+    return result;
+}
+
+function nearestScrollable(element) {
+    return scrollableAncestors(element)[0] ||
+        document.querySelector(
+            ".v7-guide-body, .library-content, .v7-library-main, .settings-content, .xbox-profile-scroll, .page, .panel"
+        );
+}
+
+function ensureElementVisible(element) {
     if (!element)
         return;
 
-    document
-        .querySelectorAll(".focused")
+    const margin = 28;
+
+    for (const container of scrollableAncestors(element)) {
+        const itemRect = element.getBoundingClientRect();
+        const box = container.getBoundingClientRect();
+        let top = 0;
+        let left = 0;
+
+        if (itemRect.top < box.top + margin)
+            top = itemRect.top - box.top - margin;
+        else if (itemRect.bottom > box.bottom - margin)
+            top = itemRect.bottom - box.bottom + margin;
+
+        if (itemRect.left < box.left + margin)
+            left = itemRect.left - box.left - margin;
+        else if (itemRect.right > box.right - margin)
+            left = itemRect.right - box.right + margin;
+
+        if (top || left) {
+            container.scrollBy({ top, left, behavior: scrollBehavior() });
+        }
+    }
+
+    // Some system pages use nested flex layouts whose overflow style changes
+    // at responsive breakpoints. scrollIntoView is a safe final fallback and
+    // prevents controller focus from landing on an off-screen control.
+    const rect = element.getBoundingClientRect();
+    if (rect.top < 0 || rect.bottom > window.innerHeight ||
+        rect.left < 0 || rect.right > window.innerWidth) {
+        try {
+            element.scrollIntoView({
+                block: "nearest",
+                inline: "nearest",
+                behavior: scrollBehavior()
+            });
+        } catch {
+            element.scrollIntoView?.();
+        }
+    }
+}
+
+function setFocused(element, options = {}) {
+    if (!element || !isElementVisible(element))
+        return;
+
+    document.querySelectorAll(".focused")
         .forEach(item => item.classList.remove("focused"));
 
     focusedElement = element;
@@ -74,16 +182,18 @@ function setFocused(element, options = {}) {
     if (inputMode !== "pointer")
         element.classList.add("focused");
 
-    if (!options.noScroll) {
-        element.scrollIntoView({
-            block: "nearest",
-            inline: "nearest",
-            behavior: App.settings.reducedMotion ? "auto" : "smooth"
-        });
+    if (["BUTTON", "INPUT", "SELECT", "TEXTAREA"].includes(element.tagName)) {
+        try {
+            element.focus({ preventScroll: true });
+        } catch {
+            element.focus?.();
+        }
     }
 
-    const gameId = Number(element.dataset.gameId || 0);
+    if (!options.noScroll)
+        ensureElementVisible(element);
 
+    const gameId = Number(element.dataset.gameId || 0);
     if (gameId > 0 && App.currentPage === "home")
         App.focusGame(gameId);
     else if (App.currentPage === "home")
@@ -92,7 +202,6 @@ function setFocused(element, options = {}) {
 
 function elementCenter(element) {
     const rect = element.getBoundingClientRect();
-
     return {
         x: rect.left + rect.width / 2,
         y: rect.top + rect.height / 2,
@@ -100,30 +209,43 @@ function elementCenter(element) {
     };
 }
 
-function moveSpatialFocus(direction) {
-    if (inputMode !== "controller")
-        setInputMode("keyboard");
+function changeNativeControl(direction) {
+    const element = focusedElement;
+    if (!element)
+        return false;
 
-    const elements = focusables();
+    if (element.tagName === "INPUT" && element.type === "range" &&
+        ["LEFT", "RIGHT", "UP", "DOWN"].includes(direction)) {
+        const min = Number(element.min || 0);
+        const max = Number(element.max || 100);
+        const step = Number(element.step || 1) || 1;
+        const sign = direction === "LEFT" || direction === "DOWN" ? -1 : 1;
+        const next = Math.max(min, Math.min(max, Number(element.value || min) + step * sign));
 
-    if (!elements.length)
-        return;
-
-    const current =
-        focusedElement && elements.includes(focusedElement)
-            ? focusedElement
-            : elements[0];
-
-    if (!current) {
-        setFocused(elements[0]);
-        return;
+        if (next !== Number(element.value)) {
+            element.value = String(next);
+            element.dispatchEvent(new Event("input", { bubbles: true }));
+            element.dispatchEvent(new Event("change", { bubbles: true }));
+            playSound("navigate");
+        }
+        return true;
     }
 
-    if (!focusedElement || !elements.includes(focusedElement)) {
-        setFocused(current);
-        return;
+    if (element.tagName === "SELECT" && ["UP", "DOWN", "LEFT", "RIGHT"].includes(direction)) {
+        const sign = direction === "LEFT" || direction === "UP" ? -1 : 1;
+        const next = Math.max(0, Math.min(element.options.length - 1, element.selectedIndex + sign));
+        if (next !== element.selectedIndex) {
+            element.selectedIndex = next;
+            element.dispatchEvent(new Event("change", { bubbles: true }));
+            playSound("navigate");
+        }
+        return true;
     }
 
+    return false;
+}
+
+function bestSpatialCandidate(elements, current, direction) {
     const origin = elementCenter(current);
     let best = null;
     let bestScore = Number.POSITIVE_INFINITY;
@@ -135,46 +257,25 @@ function moveSpatialFocus(direction) {
         const target = elementCenter(candidate);
         const dx = target.x - origin.x;
         const dy = target.y - origin.y;
-
         const valid =
-            direction === "LEFT" ? dx < -8 :
-            direction === "RIGHT" ? dx > 8 :
-            direction === "UP" ? dy < -8 :
-            dy > 8;
+            direction === "LEFT" ? dx < -6 :
+            direction === "RIGHT" ? dx > 6 :
+            direction === "UP" ? dy < -6 :
+            dy > 6;
 
         if (!valid)
             continue;
 
-        const horizontal =
-            direction === "LEFT" ||
-            direction === "RIGHT";
-
-        const mainDistance =
-            horizontal
-                ? Math.abs(dx)
-                : Math.abs(dy);
-
-        const crossDistance =
-            horizontal
-                ? Math.abs(dy)
-                : Math.abs(dx);
-
+        const horizontal = direction === "LEFT" || direction === "RIGHT";
+        const mainDistance = horizontal ? Math.abs(dx) : Math.abs(dy);
+        const crossDistance = horizontal ? Math.abs(dy) : Math.abs(dx);
         const overlap = horizontal
-            ? Math.max(
-                0,
-                Math.min(origin.rect.bottom, target.rect.bottom) -
-                Math.max(origin.rect.top, target.rect.top)
-              )
-            : Math.max(
-                0,
-                Math.min(origin.rect.right, target.rect.right) -
-                Math.max(origin.rect.left, target.rect.left)
-              );
+            ? Math.max(0, Math.min(origin.rect.bottom, target.rect.bottom) - Math.max(origin.rect.top, target.rect.top))
+            : Math.max(0, Math.min(origin.rect.right, target.rect.right) - Math.max(origin.rect.left, target.rect.left));
 
-        const score =
-            mainDistance +
-            crossDistance * 1.7 +
-            (overlap > 0 ? -75 : 0);
+        // Heavily prefer controls in the same row/column while still allowing
+        // natural jumps across responsive grids.
+        const score = mainDistance + crossDistance * 1.85 - (overlap > 0 ? 95 : 0);
 
         if (score < bestScore) {
             bestScore = score;
@@ -182,28 +283,56 @@ function moveSpatialFocus(direction) {
         }
     }
 
-    if (!best) {
-        const index = elements.indexOf(current);
-        const delta =
-            direction === "LEFT" ||
-            direction === "UP"
-                ? -1
-                : 1;
+    return best;
+}
 
-        best = elements[
-            Math.max(
-                0,
-                Math.min(
-                    elements.length - 1,
-                    index + delta
-                )
-            )
-        ];
+function moveSpatialFocus(direction, options = {}) {
+    if (inputMode !== "controller" && !options.keepMode)
+        setInputMode("keyboard");
+
+    if (!options.ignoreControlValue && changeNativeControl(direction))
+        return;
+
+    const elements = focusables();
+    if (!elements.length)
+        return;
+
+    if (!focusedElement || !elements.includes(focusedElement)) {
+        setFocused(elements[0]);
+        return;
     }
+
+    const current = focusedElement;
+    let best = bestSpatialCandidate(elements, current, direction);
 
     if (best && best !== current) {
         playSound("navigate");
         setFocused(best);
+        return;
+    }
+
+    // Reaching an edge is also a scroll request. This fixes long pages where
+    // the old controller system could never reach controls below the viewport.
+    const vertical = direction === "UP" || direction === "DOWN";
+    if (vertical && !options.afterScroll) {
+        const moved = scrollFocusedRegion(direction === "UP" ? -1 : 1, 0.52);
+        if (moved) {
+            clearTimeout(pendingFocusRetry);
+            pendingFocusRetry = setTimeout(() => {
+                moveSpatialFocus(direction, { keepMode: true, ignoreControlValue: true, afterScroll: true });
+            }, App.settings?.reducedMotion ? 10 : 110);
+            return;
+        }
+    }
+
+    // Last-resort linear movement keeps unusual custom controls reachable.
+    const index = elements.indexOf(current);
+    const delta = direction === "LEFT" || direction === "UP" ? -1 : 1;
+    const fallback = elements[Math.max(0, Math.min(elements.length - 1, index + delta))];
+
+    if (fallback && fallback !== current) {
+        playSound("navigate");
+        setFocused(fallback);
     }
 }
 
@@ -216,114 +345,111 @@ function refreshSpatialFocus(force = false) {
     }
 
     if (inputMode === "pointer") {
-        document
-            .querySelectorAll(".focused")
-            .forEach(element =>
-                element.classList.remove("focused")
-            );
+        document.querySelectorAll(".focused")
+            .forEach(element => element.classList.remove("focused"));
         return;
     }
 
-    if (
-        force ||
-        !focusedElement ||
-        !document.body.contains(focusedElement) ||
-        !elements.includes(focusedElement)
-    ) {
+    if (force || !focusedElement || !elements.includes(focusedElement))
         setFocused(elements[0], { noScroll: true });
+}
+
+function activeScrollableSurface() {
+    const root = activeFocusRoot();
+    const candidates = [
+        ...scrollableAncestors(focusedElement),
+        ...(root ? Array.from(root.querySelectorAll(
+            ".xbox-profile-scroll, .v7-guide-body, .library-content, .v7-library-main, .settings-content, .page, .panel"
+        )) : [])
+    ];
+
+    return candidates.find(element => isElementVisible(element) && isScrollable(element)) || null;
+}
+
+function scrollFocusedRegion(direction, factor = 0.62) {
+    const target = nearestScrollable(focusedElement) || activeScrollableSurface();
+    const surface = target && isScrollable(target) ? target : activeScrollableSurface();
+
+    if (!surface)
+        return false;
+
+    const amount = Math.max(180, surface.clientHeight * factor) * direction;
+    const before = surface.scrollTop;
+    const canMove = direction < 0
+        ? before > 0
+        : before < surface.scrollHeight - surface.clientHeight - 1;
+
+    if (!canMove)
+        return false;
+
+    surface.scrollBy({ top: amount, behavior: scrollBehavior() });
+    return true;
+}
+
+function activateFocused() {
+    if (!focusedElement || !document.body.contains(focusedElement))
+        refreshSpatialFocus(true);
+
+    const element = focusedElement;
+    if (!element)
+        return;
+
+    if (element.tagName === "INPUT" && ["text", "search", "number", "color"].includes(element.type)) {
+        element.focus();
+        return;
     }
+
+    playSound("select");
+    element.click?.();
 }
 
 function isTypingTarget(element) {
-    return element &&
-        ["INPUT", "TEXTAREA", "SELECT"].includes(element.tagName);
+    return element && ["INPUT", "TEXTAREA", "SELECT"].includes(element.tagName) && element.type !== "range";
 }
 
-function navigationKey(event) {
-    return [
-        "ArrowUp",
-        "ArrowDown",
-        "ArrowLeft",
-        "ArrowRight",
-        "Enter",
-        " "
-    ].includes(event.key);
+function closeKeyboardLayer() {
+    if (typeof closeTopLayer === "function" && closeTopLayer())
+        return true;
+    return false;
 }
 
 document.addEventListener("keydown", event => {
-    setInputMode("keyboard");
-
     if (isTypingTarget(document.activeElement)) {
         if (event.key === "Escape") {
             document.activeElement.blur();
             setInputMode("keyboard");
             event.preventDefault();
         }
-
         return;
     }
 
-    if (navigationKey(event))
-        setInputMode("keyboard");
-
     switch (event.key) {
-        case "ArrowUp":
-            moveSpatialFocus("UP");
-            event.preventDefault();
-            break;
-
-        case "ArrowDown":
-            moveSpatialFocus("DOWN");
-            event.preventDefault();
-            break;
-
-        case "ArrowLeft":
-            moveSpatialFocus("LEFT");
-            event.preventDefault();
-            break;
-
-        case "ArrowRight":
-            moveSpatialFocus("RIGHT");
-            event.preventDefault();
-            break;
-
+        case "ArrowUp": setInputMode("keyboard"); moveSpatialFocus("UP"); event.preventDefault(); break;
+        case "ArrowDown": setInputMode("keyboard"); moveSpatialFocus("DOWN"); event.preventDefault(); break;
+        case "ArrowLeft": setInputMode("keyboard"); moveSpatialFocus("LEFT"); event.preventDefault(); break;
+        case "ArrowRight": setInputMode("keyboard"); moveSpatialFocus("RIGHT"); event.preventDefault(); break;
         case "Enter":
         case " ":
-            if (!focusedElement)
-                refreshSpatialFocus(true);
-
+            setInputMode("keyboard");
             activateFocused();
             event.preventDefault();
             break;
-
+        case "PageUp": scrollFocusedRegion(-1, .8); event.preventDefault(); break;
+        case "PageDown": scrollFocusedRegion(1, .8); event.preventDefault(); break;
         case "Escape":
-            if (!closeTopLayer() && App.currentPage !== "home")
+            if (!closeKeyboardLayer() && App.currentPage !== "home")
                 App.page("home");
             event.preventDefault();
             break;
-
-        case "F2":
-            toggleGuide();
-            event.preventDefault();
-            break;
-
-        case "F11":
-            App.send({ type: "toggleFullscreen" });
-            event.preventDefault();
-            break;
-
+        case "F2": toggleGuide(); event.preventDefault(); break;
+        case "F11": App.send({ type: "toggleFullscreen" }); event.preventDefault(); break;
         case "e":
-        case "E":
-            editFocusedGame();
-            break;
+        case "E": editFocusedGame(); break;
     }
 
     if (event.ctrlKey && event.key.toLowerCase() === "f") {
         App.page("library");
-        setTimeout(
-            () => document.getElementById("library-search")?.focus(),
-            60
-        );
+        setTimeout(() => document.getElementById("library-search")?.focus(), 60);
         event.preventDefault();
     }
 });
@@ -335,10 +461,7 @@ document.addEventListener("pointermove", event => {
         return;
     }
 
-    const distance =
-        Math.abs(event.clientX - lastPointerX) +
-        Math.abs(event.clientY - lastPointerY);
-
+    const distance = Math.abs(event.clientX - lastPointerX) + Math.abs(event.clientY - lastPointerY);
     lastPointerX = event.clientX;
     lastPointerY = event.clientY;
 
@@ -348,13 +471,7 @@ document.addEventListener("pointermove", event => {
 
 document.addEventListener("pointerdown", event => {
     setInputMode("pointer");
-
-    const target = event.target.closest(
-        ".focusable, .game-card, .library-card, .library-nav-button, " +
-        ".settings-nav-button, .profile-action, .guide-action, .guide-tab, " +
-        ".source-card, .wallpaper-card, .color-swatch, .steam-item"
-    );
-
+    const target = event.target.closest?.(INTERACTIVE_SELECTOR);
     if (target)
         focusedElement = target;
 });
@@ -362,14 +479,8 @@ document.addEventListener("pointerdown", event => {
 document.addEventListener("pointerover", event => {
     if (inputMode !== "pointer" || App.currentPage !== "home")
         return;
-
-    const game = event.target.closest("[data-game-id]");
-
-    if (!game)
-        return;
-
-    const id = Number(game.dataset.gameId || 0);
-
+    const game = event.target.closest?.("[data-game-id]");
+    const id = Number(game?.dataset.gameId || 0);
     if (id > 0)
         App.focusGame(id);
 });
@@ -377,23 +488,21 @@ document.addEventListener("pointerover", event => {
 document.addEventListener("pointerout", event => {
     if (inputMode !== "pointer" || App.currentPage !== "home")
         return;
-
-    const fromGame = event.target.closest("[data-game-id]");
+    const fromGame = event.target.closest?.("[data-game-id]");
     const toGame = event.relatedTarget?.closest?.("[data-game-id]");
-
     if (fromGame && !toGame)
         App.clearGameFocus();
 });
 
-document.addEventListener(
-    "app:page",
-    () => {
-        focusedElement = null;
-        setTimeout(
-            () => refreshSpatialFocus(true),
-            40
-        );
-    }
-);
+document.addEventListener("app:page", () => {
+    focusedElement = null;
+    setTimeout(() => refreshSpatialFocus(true), 45);
+});
 
 window.setInputMode = setInputMode;
+window.setFocused = setFocused;
+window.moveSpatialFocus = moveSpatialFocus;
+window.refreshSpatialFocus = refreshSpatialFocus;
+window.activateFocused = activateFocused;
+window.scrollFocusedRegion = scrollFocusedRegion;
+window.focusables = focusables;

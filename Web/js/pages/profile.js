@@ -1,18 +1,40 @@
-const profileThemes = [
-    ["nebula-purple", "Nebula"],
-    ["xbox-green", "Green"],
-    ["midnight-blue", "Midnight"],
-    ["sunset", "Sunset"],
-    ["og", "OG"],
-    ["fullpower", "Full Power"],
-    ["newgen", "New Generation"],
-    ["blocks", "World Made of Blocks"],
-    ["rad", "Fallout"],
-    ["halo", "Master Chief"],
-    ["carbon", "Carbon"]
-];
+let profileBadgeDraft = [];
+let profileTab = "welcome";
 
-const profileTagPresets = ["ULTIMATE", "FOUNDER", "BETA", "DEV"];
+function normalizedProfileBadges(profile = App.profile || {}) {
+    const badges = Array.isArray(profile.badges)
+        ? profile.badges.map(item => ({
+            type: item?.type === "image" ? "image" : "text",
+            text: String(item?.text || "").trim(),
+            image: String(item?.image || item?.imagePath || "").trim()
+        })).filter(item => item.type === "image" ? item.image : item.text)
+        : [];
+
+    if (badges.length)
+        return badges;
+
+    return (Array.isArray(profile.tags) ? profile.tags : [])
+        .map(text => ({ type: "text", text: String(text || "").trim(), image: "" }))
+        .filter(item => item.text);
+}
+
+function renderProfileBadges(profile = App.profile || {}) {
+    const badges = normalizedProfileBadges(profile);
+
+    if (!badges.length)
+        return `<span class="xbox-profile-no-tags">No profile tags</span>`;
+
+    return badges.map(badge =>
+        badge.type === "image"
+            ? `<span class="xbox-profile-tag image"><img src="${escapeAttribute(badge.image)}" alt="Profile badge"></span>`
+            : `<span class="xbox-profile-tag text">${escapeHtml(badge.text)}</span>`
+    ).join("");
+}
+
+function setProfileTab(tab) {
+    profileTab = ["welcome", "social", "gaming"].includes(tab) ? tab : "welcome";
+    renderProfilePage();
+}
 
 function renderProfilePage() {
     if (App.currentPage !== "profile")
@@ -20,115 +42,317 @@ function renderProfilePage() {
 
     const root = document.getElementById("page-root");
     const profile = App.profile || {};
-    const theme = profile.theme || "nebula-purple";
-    const tags = Array.isArray(profile.tags) ? profile.tags : [];
 
     root.innerHTML = `
-        <section class="profile-page v7-profile-page">
-            <div class="v7-profile-backdrop"
-                 style="background-image:url('./assets/wallpapers/${theme}.png')">
+        <section class="xbox-profile-page">
+            <div class="xbox-profile-background"
+                 style="${profile.theme ? `background-image:url('./assets/wallpapers/${escapeAttribute(profile.theme)}.png')` : ""}">
             </div>
 
-            <div class="v7-profile-status-bar">
-                <img src="./assets/icons/sound.png" alt="" style="width:16px;height:16px;opacity:.8">
-                <span id="profile-clock">${new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</span>
-            </div>
+            <div class="xbox-profile-layer">
+                <nav class="xbox-profile-tabs" aria-label="Profile sections">
+                    ${[
+                        ["welcome", "Welcome"],
+                        ["social", "Social"],
+                        ["gaming", "Gaming"]
+                    ].map(([id, label]) => `
+                        <button class="xbox-profile-tab focusable ${profileTab === id ? "active" : ""}"
+                                type="button"
+                                onclick="setProfileTab('${id}')">
+                            ${label}
+                        </button>
+                    `).join("")}
+                </nav>
 
-            <div class="v7-profile-layout">
-                <div class="v7-profile-left">
-                    <div class="v7-profile-field gamertag">
-                        <strong>${escapeHtml(profile.gamertag || profile.name || "User")}</strong>
-                        ${renderProfileTags(tags)}
-                    </div>
-
-                    <div class="v7-profile-field">
-                        <label>Location</label>
-                        <span>${escapeHtml(profile.location || "Home")}</span>
-                    </div>
-
-                    <div class="v7-profile-field">
-                        <span>${escapeHtml(profile.bio || "Ready to play.")}</span>
-                    </div>
-                </div>
-
-                <div class="v7-profile-center">
-                    <div class="v7-profile-avatar-large"
-                         style="${profile.avatar ? `background-image:url('${profile.avatar}')` : ""}">
-                        ${profile.avatar ? "" : escapeHtml((profile.name || "U")[0].toUpperCase())}
-                    </div>
-                </div>
-
-                <div class="v7-profile-right">
-                    <button class="v7-profile-menu-button focusable"
-                            type="button"
-                            onclick="openProfileEditor()">
-                        <img src="./assets/icons/edit.png" alt="">
-                        <span>Edit profile</span>
-                    </button>
-
-                    <button class="v7-profile-menu-button focusable"
-                            type="button"
-                            onclick="App.send({type:'chooseAvatar'})">
-                        <img src="./assets/icons/profile.png" alt="">
-                        <span>Change gamerpic</span>
-                    </button>
-
-                    <button class="v7-profile-menu-button focusable"
-                            type="button"
-                            onclick="App.page('settings');setTimeout(()=>{settingsSection='personalization';renderSettings()},30)">
-                        <img src="./assets/icons/palette.png" alt="">
-                        <span>Dashboard personalization</span>
-                    </button>
-
-                    <div class="v7-profile-theme-panel">
-                        <div class="v7-profile-theme-header">
-                            <strong>${escapeHtml(profileThemes.find(([id]) => id === theme)?.[1] || "Profile theme")}</strong>
-                            <span style="font-size:10px;color:rgba(255,255,255,.55)">Theme</span>
-                        </div>
-
-                        <div class="v7-profile-theme-grid">
-                            ${profileThemes.map(([id, label]) => `
-                                <button class="v7-profile-theme-dot focusable ${theme === id ? "selected" : ""}"
-                                        type="button"
-                                        title="${label}"
-                                        style="background-image:url('./assets/wallpapers/${id}.png')"
-                                        onclick="setProfileTheme('${id}')">
-                                </button>
-                            `).join("")}
-                        </div>
-                    </div>
-                </div>
+                ${renderProfileTab(profile)}
             </div>
         </section>
     `;
 
-    setTimeout(() => refreshSpatialFocus(true), 25);
+    setTimeout(() => refreshSpatialFocus(true), 28);
 }
 
-function renderProfileTags(tags) {
-    if (!tags.length)
-        return "";
+function renderProfileTab(profile) {
+    if (profileTab === "social")
+        return renderProfileSocial(profile);
+
+    if (profileTab === "gaming")
+        return renderProfileGaming(profile);
+
+    return renderProfileWelcome(profile);
+}
+
+function renderProfileWelcome(profile) {
+    const activity = App.activity || {};
+    const gamerscore = Number(profile.gamerscore || 0);
+    const achievements = Number(profile.achievementCount || 0);
 
     return `
-        <div class="v7-profile-tags">
-            ${tags.map(tag => `<span class="v7-profile-tag">${escapeHtml(tag)}</span>`).join("")}
+        <div class="xbox-profile-scroll">
+            <div class="xbox-profile-welcome">
+                <section class="xbox-profile-identity">
+                    <div class="xbox-profile-small-name">
+                        <span>${escapeHtml(profile.name || "User")}</span>
+                        <span class="xbox-profile-score-inline">
+                            <span class="fluent-icon">&#xE734;</span>
+                            ${gamerscore.toLocaleString()}
+                        </span>
+                    </div>
+
+                    <h1>${escapeHtml(profile.gamertag || profile.name || "User")}</h1>
+
+                    <div class="xbox-profile-home-label">${escapeHtml(profile.location || "Home")}</div>
+
+                    <div class="xbox-profile-social-counts">
+                        <div><span>Followers</span><strong>0</strong></div>
+                        <div><span>Friends</span><strong>0</strong></div>
+                    </div>
+
+                    <div class="xbox-profile-tags">${renderProfileBadges(profile)}</div>
+
+                    <div class="xbox-profile-local-stats">
+                        <div>
+                            <span class="fluent-icon">&#xE734;</span>
+                            <span><strong>${gamerscore.toLocaleString()}</strong><small>Gamerscore</small></span>
+                        </div>
+                        <div>
+                            <span class="fluent-icon">&#xE735;</span>
+                            <span><strong>${achievements.toLocaleString()}</strong><small>Achievements</small></span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="xbox-profile-avatar-column">
+                    <div class="xbox-profile-avatar-large"
+                         style="${profile.avatar ? `background-image:url('${escapeAttribute(profile.avatar)}')` : ""}">
+                        ${profile.avatar ? "" : escapeHtml((profile.name || "U")[0].toUpperCase())}
+                    </div>
+                    <div class="xbox-profile-playing ${activity.isPlaying ? "visible" : ""}">
+                        ${activity.isPlaying ? `Playing ${escapeHtml(activity.gameName || "a game")}` : ""}
+                    </div>
+                </section>
+
+                <section class="xbox-profile-actions">
+                    <button class="xbox-profile-menu focusable"
+                            type="button"
+                            onclick="toggleProfileStatus()">
+                        <span>${escapeHtml(profile.status || "Online")}</span>
+                        <span class="fluent-icon">&#xE70D;</span>
+                    </button>
+                    <button class="xbox-profile-menu focusable"
+                            type="button"
+                            onclick="openProfileEditor()">
+                        <span>Customise profile</span>
+                    </button>
+                    <button class="xbox-profile-menu focusable"
+                            type="button"
+                            onclick="openProfilePrivacyPreview()">
+                        <span>Privacy settings</span>
+                    </button>
+                    <button class="xbox-profile-menu focusable"
+                            type="button"
+                            onclick="XSDBProfileSelector.open(true)">
+                        <span>Switch profile</span>
+                    </button>
+                </section>
+            </div>
+
+            ${renderProfileRecentActivity()}
         </div>
     `;
 }
 
+function renderProfileSocial(profile) {
+    return `
+        <div class="xbox-profile-scroll">
+            <div class="xbox-profile-section-page">
+                <div class="xbox-profile-section-title">
+                    <span>Social</span>
+                    <h1>${escapeHtml(profile.gamertag || profile.name || "User")}</h1>
+                    <p>Local profile preview. Friends and followers are not connected to an Xbox account.</p>
+                </div>
+
+                <div class="xbox-profile-social-grid">
+                    <button class="xbox-profile-social-card focusable" type="button">
+                        <span class="fluent-icon">&#xE716;</span>
+                        <strong>Friends</strong>
+                        <small>0 people</small>
+                    </button>
+                    <button class="xbox-profile-social-card focusable" type="button">
+                        <span class="fluent-icon">&#xE8FA;</span>
+                        <strong>Followers</strong>
+                        <small>0 people</small>
+                    </button>
+                    <button class="xbox-profile-social-card focusable" type="button" onclick="openProfileEditor()">
+                        <span class="fluent-icon">&#xE70F;</span>
+                        <strong>Profile tags</strong>
+                        <small>${normalizedProfileBadges(profile).length} configured</small>
+                    </button>
+                </div>
+
+                <div class="xbox-profile-wide-panel">
+                    <h2>About</h2>
+                    <p>${escapeHtml(profile.bio || "Ready to play.")}</p>
+                    <span>${escapeHtml(profile.location || "Home")} · ${escapeHtml(profile.status || "Online")}</span>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function renderProfileGaming(profile) {
+    const recent = App.games.filter(game => game.lastPlayed).slice(0, 8);
+
+    return `
+        <div class="xbox-profile-scroll">
+            <div class="xbox-profile-section-page">
+                <div class="xbox-profile-section-title">
+                    <span>Gaming</span>
+                    <h1>Gaming activity</h1>
+                    <p>Gamerscore and achievement totals below are local display values configured by the user.</p>
+                </div>
+
+                <div class="xbox-profile-gaming-stats">
+                    <div class="xbox-profile-gaming-stat">
+                        <span class="fluent-icon">&#xE734;</span>
+                        <strong>${Number(profile.gamerscore || 0).toLocaleString()}</strong>
+                        <small>Gamerscore</small>
+                    </div>
+                    <div class="xbox-profile-gaming-stat">
+                        <span class="fluent-icon">&#xE735;</span>
+                        <strong>${Number(profile.achievementCount || 0).toLocaleString()}</strong>
+                        <small>Achievements</small>
+                    </div>
+                    <div class="xbox-profile-gaming-stat">
+                        <span class="fluent-icon">&#xE7FC;</span>
+                        <strong>${App.games.length}</strong>
+                        <small>Library items</small>
+                    </div>
+                </div>
+
+                <h2 class="xbox-profile-subtitle">Recent games</h2>
+                <div class="xbox-profile-recent-grid">
+                    ${recent.length ? recent.map(renderProfileRecentCard).join("") : `
+                        <button class="xbox-profile-recent-empty focusable" type="button" onclick="App.page('library')">
+                            <span class="fluent-icon">&#xE8F1;</span>
+                            <strong>No recent activity yet</strong>
+                            <small>Open My games & apps</small>
+                        </button>
+                    `}
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function renderProfileRecentActivity() {
+    const recent = App.games.filter(game => game.lastPlayed).slice(0, 5);
+
+    return `
+        <section class="xbox-profile-recent">
+            <div class="xbox-profile-recent-heading">
+                <h2>Recent activity</h2>
+                <button class="xbox-profile-link focusable" type="button" onclick="setProfileTab('gaming')">See all</button>
+            </div>
+            <div class="xbox-profile-recent-row">
+                ${recent.length
+                    ? recent.map(renderProfileRecentCard).join("")
+                    : `<button class="xbox-profile-recent-empty focusable" type="button" onclick="App.page('library')">
+                        <span class="fluent-icon">&#xE8F1;</span>
+                        <strong>Your recent games will appear here</strong>
+                        <small>Open your library</small>
+                    </button>`}
+            </div>
+        </section>
+    `;
+}
+
+function renderProfileRecentCard(game) {
+    const cover = game.cover || game.icon || "";
+    return `
+        <button class="xbox-profile-recent-card focusable"
+                type="button"
+                onclick="App.page('library')">
+            <div class="xbox-profile-recent-art"
+                 style="${cover ? `background-image:url('${escapeAttribute(cover)}')` : ""}">
+                ${cover ? "" : `<span class="fluent-icon">&#xE7FC;</span>`}
+            </div>
+            <strong>${escapeHtml(game.name || "Game")}</strong>
+            <small>${escapeHtml(formatLastPlayed(game.lastPlayed))}</small>
+        </button>
+    `;
+}
+
+function toggleProfileStatus() {
+    const profile = App.profile || {};
+    const current = String(profile.status || "Online").toLowerCase();
+    const next = current === "online" ? "Offline" : "Online";
+    saveProfileSnapshot({ status: next });
+}
+
+function saveProfileSnapshot(overrides = {}) {
+    const profile = App.profile || {};
+    const badges = normalizedProfileBadges(profile);
+
+    App.send({
+        type: "saveProfile",
+        name: overrides.name ?? profile.name ?? "User",
+        gamertag: overrides.gamertag ?? profile.gamertag ?? profile.name ?? "User",
+        gamerscore: Number(overrides.gamerscore ?? profile.gamerscore ?? 0),
+        achievementCount: Number(overrides.achievementCount ?? profile.achievementCount ?? 0),
+        status: overrides.status ?? profile.status ?? "Online",
+        location: overrides.location ?? profile.location ?? "Home",
+        bio: overrides.bio ?? profile.bio ?? "",
+        avatar: overrides.avatar ?? profile.avatar ?? "",
+        theme: overrides.theme ?? profile.theme ?? "nebula-purple",
+        tags: badges.filter(item => item.type === "text").map(item => item.text),
+        badges
+    });
+
+    App.toast(`Status: ${overrides.status || profile.status || "Online"}`);
+}
+
+function openProfilePrivacyPreview() {
+    App.showOverlay(`
+        <div class="overlay" onclick="overlayBackdropClose(event)">
+            <div class="panel compact" onclick="event.stopPropagation()">
+                <div class="panel-header">
+                    <div>
+                        <h2>Privacy settings</h2>
+                        <p>XSDB local profile</p>
+                    </div>
+                    <button class="close-button focusable" onclick="App.closeOverlay()">
+                        <img src="./assets/icons/close.png" alt="Close">
+                    </button>
+                </div>
+                <div class="panel-body">
+                    <div class="empty-state">
+                        <div>
+                            <span class="fluent-icon" style="font-size:36px">&#xE72E;</span>
+                            <strong style="display:block;color:#fff;margin-top:10px">No Xbox account is connected</strong>
+                            <span style="display:block;margin-top:5px">
+                                XSDB profile data, fake Gamerscore and custom tags are stored locally.
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `);
+}
+
 function openProfileEditor() {
     const profile = App.profile || {};
-    const tags = Array.isArray(profile.tags) ? profile.tags : [];
+    profileBadgeDraft = normalizedProfileBadges(profile).slice(0, 12);
 
     App.showOverlay(`
         <div class="overlay" onclick="overlayBackdropClose(event)">
             <div class="panel" onclick="event.stopPropagation()">
                 <div class="panel-header">
                     <div>
-                        <h2>Customize profile</h2>
-                        <p>Profile data is stored locally by XSDB.</p>
+                        <h2>Customise profile</h2>
+                        <p>Local identity, image/text tags and display-only gaming stats.</p>
                     </div>
-
                     <button class="close-button focusable" onclick="App.closeOverlay()">
                         <img src="./assets/icons/close.png" alt="Close">
                     </button>
@@ -138,167 +362,227 @@ function openProfileEditor() {
                     <div class="form-grid">
                         <div class="form-group">
                             <label>Display name</label>
-                            <input id="profile-display-name"
-                                   class="text-input"
-                                   maxlength="32"
-                                   value="${escapeAttribute(profile.name || "User")}">
+                            <input id="profile-edit-name" class="text-input focusable" maxlength="40" value="${escapeAttribute(profile.name || "User")}">
+                        </div>
+                        <div class="form-group">
+                            <label>Gamertag</label>
+                            <input id="profile-edit-gamertag" class="text-input focusable" maxlength="40" value="${escapeAttribute(profile.gamertag || profile.name || "User")}">
                         </div>
 
                         <div class="form-group">
-                            <label>Gamertag</label>
-                            <input id="profile-gamertag"
-                                   class="text-input"
-                                   maxlength="32"
-                                   value="${escapeAttribute(profile.gamertag || profile.name || "User")}">
+                            <label>Fake Gamerscore</label>
+                            <input id="profile-edit-gamerscore" class="text-input focusable" type="number" min="0" max="9999999" value="${Number(profile.gamerscore || 0)}">
+                        </div>
+                        <div class="form-group">
+                            <label>Fake achievements</label>
+                            <input id="profile-edit-achievements" class="text-input focusable" type="number" min="0" max="999999" value="${Number(profile.achievementCount || 0)}">
                         </div>
 
                         <div class="form-group">
                             <label>Status</label>
-                            <select id="profile-status" class="select-input">
-                                ${["Online", "Busy", "Away", "Offline"].map(status => `
-                                    <option value="${status}" ${profile.status === status ? "selected" : ""}>
-                                        ${status}
-                                    </option>
-                                `).join("")}
-                            </select>
+                            <input id="profile-edit-status" class="text-input focusable" maxlength="30" value="${escapeAttribute(profile.status || "Online")}">
+                        </div>
+                        <div class="form-group">
+                            <label>Location</label>
+                            <input id="profile-edit-location" class="text-input focusable" maxlength="50" value="${escapeAttribute(profile.location || "Home")}">
                         </div>
 
                         <div class="form-group">
-                            <label>Location</label>
-                            <input id="profile-location"
-                                   class="text-input"
-                                   maxlength="60"
-                                   value="${escapeAttribute(profile.location || "Home")}">
-                        </div>
-
-                        <div class="form-group full">
-                            <label>Profile tags</label>
-                            <input id="profile-tags"
-                                   class="text-input"
-                                   maxlength="120"
-                                   value="${escapeAttribute(tags.join(", "))}"
-                                   placeholder="ULTIMATE, DEV, BETA">
-                            <span style="margin-top:6px;color:var(--muted);font-size:10px">
-                                Separate tags with commas. Up to 6 tags, 18 characters each.
-                            </span>
-
-                            <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px">
-                                ${profileTagPresets.map(tag => `
-                                    <button class="action focusable"
-                                            type="button"
-                                            onclick="addProfileTagPreset('${tag}')">
-                                        ${tag}
-                                    </button>
-                                `).join("")}
-                            </div>
+                            <label>Profile background</label>
+                            <select id="profile-edit-theme" class="select-input focusable">
+                                ${[
+                                    ["nebula-purple","Nebula"],
+                                    ["xbox-green","Green Flow"],
+                                    ["midnight-blue","Midnight"],
+                                    ["sunset","Sunset"],
+                                    ["carbon","Carbon"],
+                                    ["og","OG"],
+                                    ["fullpower","Full Power"],
+                                    ["newgen","New Generation"],
+                                    ["blocks","World Made of Blocks"],
+                                    ["rad","Fallout"],
+                                    ["halo","Master Chief"]
+                                ].map(([id,label]) => `<option value="${id}" ${profile.theme === id ? "selected" : ""}>${label}</option>`).join("")}
+                            </select>
                         </div>
 
                         <div class="form-group full">
                             <label>Bio</label>
-                            <textarea id="profile-bio"
-                                      class="text-area"
-                                      maxlength="180">${escapeHtml(profile.bio || "")}</textarea>
+                            <textarea id="profile-edit-bio" class="text-area focusable" maxlength="180">${escapeHtml(profile.bio || "")}</textarea>
+                        </div>
+
+                        <div class="form-group full">
+                            <label>Profile tags</label>
+                            <div class="xbox-profile-badge-editor-toolbar">
+                                <input id="profile-new-text-badge" class="text-input focusable" maxlength="20" placeholder="Text tag, e.g. BETA">
+                                <button class="action focusable" onclick="addTextProfileBadge()">Add text tag</button>
+                                <button class="action focusable" onclick="chooseProfileImageBadge()">Add image tag</button>
+                            </div>
+
+                            <div class="xbox-profile-badge-presets">
+                                ${["ULTIMATE","DEV","BETA","FOUNDER"].map(tag => `
+                                    <button class="xbox-profile-badge-preset focusable"
+                                            onclick="addPresetProfileBadge('${tag}')">
+                                        ${tag}
+                                    </button>
+                                `).join("")}
+                            </div>
+
+                            <div id="profile-badge-editor-list" class="xbox-profile-badge-editor-list"></div>
+                            <span class="preview-caption">
+                                Image tags are user-supplied local artwork. Text tags are rendered by XSDB.
+                                Fake stats never modify a real Xbox account.
+                            </span>
+                        </div>
+
+                        <div class="form-group full">
+                            <label>Gamerpic</label>
+                            <button class="action with-icon focusable"
+                                    onclick="App.send({type:'selectImage',field:'profileAvatar'})">
+                                <img src="./assets/icons/profile.png" alt="">
+                                Choose image
+                            </button>
+                            <input id="profile-edit-avatar" type="hidden" value="${escapeAttribute(profile.avatar || "")}">
                         </div>
                     </div>
 
                     <div class="action-row">
-                        <button class="action focusable" onclick="App.closeOverlay()">
-                            Cancel
-                        </button>
-
-                        <button class="action primary with-icon focusable" onclick="saveProfileEditor()">
-                            <img src="./assets/icons/check.png" alt="">
-                            Save profile
-                        </button>
+                        <button class="action focusable" onclick="App.closeOverlay()">Cancel</button>
+                        <button class="action primary focusable" onclick="saveProfileEditor()">Save profile</button>
                     </div>
                 </div>
             </div>
         </div>
     `);
+
+    renderProfileBadgeEditorList();
 }
 
-function addProfileTagPreset(tag) {
-    const input = document.getElementById("profile-tags");
-    if (!input)
+function renderProfileBadgeEditorList() {
+    const root = document.getElementById("profile-badge-editor-list");
+    if (!root)
         return;
 
-    const values = input.value
-        .split(",")
-        .map(value => value.trim())
-        .filter(Boolean);
-
-    if (!values.some(value => value.toLowerCase() === tag.toLowerCase()))
-        values.push(tag);
-
-    input.value = values.slice(0, 6).join(", ");
+    root.innerHTML = profileBadgeDraft.length
+        ? profileBadgeDraft.map((badge,index) => `
+            <div class="xbox-profile-badge-editor-item">
+                <span>
+                    ${badge.type === "image"
+                        ? `<img src="${escapeAttribute(badge.image)}" alt="">`
+                        : `<strong>${escapeHtml(badge.text)}</strong>`}
+                </span>
+                <small>${badge.type === "image" ? "Image tag" : "Text tag"}</small>
+                <button class="square-button focusable"
+                        onclick="removeProfileBadge(${index})"
+                        aria-label="Remove">
+                    <img src="./assets/icons/trash.png" alt="">
+                </button>
+            </div>
+        `).join("")
+        : `<span class="preview-caption">No tags added yet.</span>`;
 }
 
-function parseProfileTags(value) {
-    return String(value || "")
-        .split(",")
-        .map(tag => tag.trim())
-        .filter(Boolean)
-        .filter((tag, index, array) =>
-            array.findIndex(item => item.toLowerCase() === tag.toLowerCase()) === index
-        )
-        .slice(0, 6)
-        .map(tag => tag.slice(0, 18));
-}
+function addTextProfileBadge() {
+    const input = document.getElementById("profile-new-text-badge");
+    const text = String(input?.value || "").trim().slice(0,20);
 
-function saveProfileEditor() {
-    const value = id => document.getElementById(id)?.value ?? "";
+    if (!text)
+        return;
 
-    const name = value("profile-display-name").trim();
-    const gamertag = value("profile-gamertag").trim();
-
-    if (!name || !gamertag) {
-        App.toast("Display name and gamertag are required.");
+    if (profileBadgeDraft.length >= 12) {
+        App.toast("Maximum of 12 profile tags.");
         return;
     }
 
+    profileBadgeDraft.push({ type:"text", text, image:"" });
+    if (input)
+        input.value = "";
+
+    renderProfileBadgeEditorList();
+}
+
+function addPresetProfileBadge(text) {
+    if (profileBadgeDraft.some(item =>
+        item.type === "text" &&
+        item.text.toLowerCase() === String(text).toLowerCase()))
+        return;
+
+    if (profileBadgeDraft.length >= 12)
+        return;
+
+    profileBadgeDraft.push({ type:"text", text, image:"" });
+    renderProfileBadgeEditorList();
+}
+
+function chooseProfileImageBadge() {
+    if (profileBadgeDraft.length >= 12) {
+        App.toast("Maximum of 12 profile tags.");
+        return;
+    }
+
+    App.send({ type:"selectImage", field:"profileBadge" });
+}
+
+function removeProfileBadge(index) {
+    profileBadgeDraft.splice(index,1);
+    renderProfileBadgeEditorList();
+}
+
+function saveProfileEditor() {
+    const get = id => document.getElementById(id)?.value ?? "";
+    const textTags = profileBadgeDraft
+        .filter(item => item.type === "text")
+        .map(item => item.text);
+
     App.send({
-        type: "saveProfile",
-        name,
-        gamertag,
-        bio: value("profile-bio").trim(),
-        location: value("profile-location").trim(),
-        status: value("profile-status"),
-        theme: App.profile?.theme || "nebula-purple",
-        tags: parseProfileTags(value("profile-tags"))
+        type:"saveProfile",
+        name:get("profile-edit-name").trim() || "User",
+        gamertag:get("profile-edit-gamertag").trim() || get("profile-edit-name").trim() || "User",
+        gamerscore:Math.max(0,Number(get("profile-edit-gamerscore") || 0)),
+        achievementCount:Math.max(0,Number(get("profile-edit-achievements") || 0)),
+        status:get("profile-edit-status").trim() || "Online",
+        location:get("profile-edit-location").trim() || "Home",
+        bio:get("profile-edit-bio"),
+        avatar:get("profile-edit-avatar"),
+        theme:get("profile-edit-theme") || App.profile?.theme || "nebula-purple",
+        tags:textTags,
+        badges:profileBadgeDraft
     });
 
     App.closeOverlay();
 }
 
-function setProfileTheme(theme) {
-    const profile = App.profile || {};
+document.addEventListener("app:profile-badge-selected", event => {
+    const path = String(event.detail?.path || "").trim();
 
-    App.send({
-        type: "saveProfile",
-        name: profile.name || "User",
-        gamertag: profile.gamertag || profile.name || "User",
-        bio: profile.bio || "",
-        location: profile.location || "",
-        status: profile.status || "Online",
-        theme,
-        tags: Array.isArray(profile.tags) ? profile.tags : []
-    });
+    if (!path || profileBadgeDraft.length >= 12)
+        return;
 
-    App.profile = {
-        ...profile,
-        theme
-    };
+    profileBadgeDraft.push({ type:"image", text:"", image:path });
+    renderProfileBadgeEditorList();
+});
 
-    renderProfilePage();
-}
+document.addEventListener("app:image-selected", event => {
+    if (event.detail?.field !== "profileAvatar")
+        return;
+
+    const input = document.getElementById("profile-edit-avatar");
+    if (input)
+        input.value = event.detail.path || "";
+});
 
 window.renderProfilePage = renderProfilePage;
+window.setProfileTab = setProfileTab;
 window.openProfileEditor = openProfileEditor;
-window.addProfileTagPreset = addProfileTagPreset;
+window.openProfilePrivacyPreview = openProfilePrivacyPreview;
+window.toggleProfileStatus = toggleProfileStatus;
+window.addTextProfileBadge = addTextProfileBadge;
+window.addPresetProfileBadge = addPresetProfileBadge;
+window.chooseProfileImageBadge = chooseProfileImageBadge;
+window.removeProfileBadge = removeProfileBadge;
+window.saveProfileEditor = saveProfileEditor;
 
 document.addEventListener("app:page", event => {
-    document.body.classList.toggle("profile-page-mode", event.detail === "profile");
-
     if (event.detail === "profile")
         renderProfilePage();
 });

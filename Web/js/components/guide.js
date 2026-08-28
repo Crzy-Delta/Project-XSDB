@@ -55,10 +55,6 @@ function guideNavigate(page) {
     App.page(page);
 }
 
-function guideStore() {
-    closeGuide();
-    App.send({ type: "openStore" });
-}
 
 function guideSearch() {
     closeGuide();
@@ -98,12 +94,7 @@ function renderGuide() {
                     <button class="focusable" type="button" title="Notifications">
                         <img src="./assets/icons/info.png" alt="">
                     </button>
-
-                    <button class="focusable" type="button" onclick="guideStore()" title="Store">
-                        <img src="./assets/icons/store.png" alt="">
-                    </button>
-
-                    <button class="focusable" type="button" onclick="guideSearch()" title="Search">
+<button class="focusable" type="button" onclick="guideSearch()" title="Search">
                         <img src="./assets/icons/search.png" alt="">
                     </button>
 

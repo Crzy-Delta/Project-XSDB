@@ -8,7 +8,6 @@ const libraryPlatforms = [
     ["steam", "Steam", "steam"],
     ["epic", "Epic", "epic"],
     ["battlenet", "Battle.net", "battlenet"],
-    ["gamepass", "GamePass", "gamepass"],
     ["gog", "GOG", "gog"],
     ["pc", "PC", "pc"],
     ["xbox", "Xbox", "xbox"]
@@ -75,6 +74,14 @@ function renderLibrary() {
                             onclick="openAddGameMenu()">
                         <img src="./assets/icons/manage.png" alt="">
                         <span>Manage</span>
+                        <span class="count"></span>
+                    </button>
+
+                    <button class="v7-library-nav-button focusable"
+                            type="button"
+                            onclick="openLauncherImport('all')">
+                        <span class="fluent-icon" style="width:20px;text-align:center">&#xE71B;</span>
+                        <span>Scan PC launchers</span>
                         <span class="count"></span>
                     </button>
 
@@ -237,20 +244,17 @@ function renderPlatformFilters() {
     return `
         <div class="v7-platform-filter-row" aria-label="Game platforms">
             ${libraryPlatforms.map(([id, label, badge]) => {
-                const icon = badge
-                    ? XSDBPlatforms.image(badge)
-                    : "./assets/platforms/all.png";
-
+                const count = getPlatformCount(id);
+                const icon = badge ? XSDBPlatforms.image(badge) : "";
                 return `
-                    <button class="v7-platform-filter focusable
-                                   ${libraryPlatform === id ? "active" : ""}"
+                    <button class="v7-platform-filter focusable ${id === "all" ? "all" : ""} ${libraryPlatform === id ? "active" : ""}"
                             type="button"
                             onclick="setLibraryPlatform('${id}')"
-                            title="${escapeAttribute(label)}">
-
-                        <img src="${icon}"
-                             alt="${escapeAttribute(label)}">
-
+                            title="${escapeAttribute(label)} · ${count} game${count === 1 ? "" : "s"}"
+                            aria-label="${escapeAttribute(label)}">
+                        ${id === "all"
+                            ? `<span class="fluent-icon" aria-hidden="true">&#xE8A9;</span>`
+                            : `<img src="${icon}" alt="">`}
                     </button>
                 `;
             }).join("")}

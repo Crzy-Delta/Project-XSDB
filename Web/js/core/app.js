@@ -41,6 +41,9 @@ const App = {
     },
 
     page(page) {
+        if (page !== "home")
+            this.clearGameFocus();
+
         this.currentPage = page;
 
         const systemPage =
@@ -76,7 +79,7 @@ const App = {
 
         requestAnimationFrame(() => {
             animateCurrentPage();
-            updateControllerHints();
+            window.updateControllerHints?.();
         });
 
         this.send({
@@ -89,7 +92,7 @@ const App = {
         document.getElementById("overlay-root").innerHTML = html;
         setTimeout(() => {
             refreshSpatialFocus(true);
-            updateControllerHints();
+            window.updateControllerHints?.();
         }, 20);
     },
 
@@ -97,7 +100,7 @@ const App = {
         document.getElementById("overlay-root").innerHTML = "";
         setTimeout(() => {
             refreshSpatialFocus(true);
-            updateControllerHints();
+            window.updateControllerHints?.();
         }, 20);
     },
 
@@ -537,12 +540,15 @@ function editFocusedGame() {
 }
 
 function scrollCurrentPage(direction) {
+    if (window.scrollFocusedRegion?.(direction, .72))
+        return;
+
     const scrollable = document.querySelector(
-        ".page, .library-content, .settings-content, .panel"
+        ".v7-guide-body, .library-content, .v7-library-main, .settings-content, .xbox-profile-scroll, .page, .panel"
     );
 
     scrollable?.scrollBy({
-        top: direction * Math.max(280, window.innerHeight * 0.45),
+        top: direction * Math.max(280, scrollable.clientHeight * 0.62),
         behavior: App.settings.reducedMotion ? "auto" : "smooth"
     });
 }
@@ -745,13 +751,13 @@ window.chrome?.webview?.addEventListener(
                     window.setInputMode?.("pointer");
                 }
 
-                updateControllerHints();
+                window.updateControllerHints?.();
                 break;
 
             case "controllerButton":
                 App.controllerConnected = true;
                 document.body.dataset.controllerConnected = "true";
-                handleControllerButton(message.button);
+                window.handleControllerButton?.(message.button);
                 break;
 
             case "imageSelected":
@@ -771,6 +777,10 @@ window.chrome?.webview?.addEventListener(
                 window.handleSteamScanResult?.(message.games || []);
                 break;
 
+            case "launcherScanResult":
+                window.handleLauncherScanResult?.(message.source || "", message.games || []);
+                break;
+
             case "toast":
                 App.toast(message.message || "Done");
                 playSound("select");
@@ -788,4 +798,4 @@ window.addEventListener("load", () => {
     App.send({ type: "requestSystemInfo" });
 });
 
-window.updateControllerHints = updateControllerHints;
+window.updateControllerHints = window.updateControllerHints || updateControllerHints;

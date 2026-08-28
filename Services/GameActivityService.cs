@@ -1,7 +1,6 @@
 using System.Diagnostics;
-using XboxDashboard.Models;
 using System.IO;
-
+using XboxDashboard.Models;
 
 namespace XboxDashboard.Services;
 

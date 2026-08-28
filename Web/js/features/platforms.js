@@ -1,12 +1,11 @@
 const XSDBPlatforms = {
     badges: [
         ["", "None"],
+        ["series", "Series X|S"],
         ["steam", "Steam"],
         ["epic", "Epic Games"],
         ["battlenet", "Battle.net"],
-        ["gamepass", "GamePass", "gamepass"],
         ["gog", "GOG"],
-        ["xbox", "Xbox"],
         ["pc", "PC"]
     ],
 

@@ -67,7 +67,7 @@
     margin-left: -18px;
     min-height: 58px;
     display: grid;
-    grid-template-columns: 28px minmax(0, 1fr) auto;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
     align-items: center;
     gap: 14px;
     padding: 0 30px;
@@ -79,8 +79,8 @@
 }
 
 .v7-library-nav-button img {
-    width: 21px;
-    height: 21px;
+    width: 38px;
+    height: 38px;
     object-fit: contain;
 }
 
@@ -220,29 +220,24 @@
 
 .v7-platform-filter {
     flex: 0 0 auto;
-
-    width: 82px;
+    min-width: 104px;
     height: 58px;
-
     display: grid;
-    place-items: center;
-
-    padding: 8px;
-
+    grid-template-columns: 28px minmax(0, 1fr);
+    align-items: center;
+    gap: 9px;
     border: 2px solid transparent;
-    border-radius: 6px;
-
+    border-radius: 5px;
+    padding: 0 11px;
+    color: #fff;
     background: #303033;
-
-    transition:
-        border-color .12s ease,
-        background .12s ease,
-        transform .12s ease;
+    text-align: left;
 }
 
 .v7-platform-filter:hover,
 .v7-platform-filter.focused {
-    border-color: rgba(255, 255, 255, .5);
+    border-color: rgba(255, 255, 255, .42);
+    outline: none !important;
 }
 
 .v7-platform-filter.active {
@@ -251,14 +246,9 @@
     box-shadow: inset 0 -3px 0 var(--v7-library-selected);
 }
 
-
 .v7-platform-filter img {
-    width: 100%;
-    height: 100%;
-
-    max-width: 58px;
-    max-height: 38px;
-
+    width: 26px;
+    height: 26px;
     object-fit: contain;
 }
 
@@ -285,14 +275,6 @@
     grid-template-columns: 1fr;
     min-width: 86px;
     text-align: center;
-}
-.v7-platform-filter.active {
-    border-color: #107cdb;
-    background: rgba(16, 124, 219, .16);
-}
-
-.v7-platform-filter.active img {
-    transform: scale(1)
 }
 
 /* Game grid -------------------------------------------------------------- */
@@ -441,4 +423,54 @@
     .v7-library-cover-wrap {
         height: 132px;
     }
+}
+
+/* XSDB 1.6 compact platform selector: icon-only, console style. */
+.v7-platform-filter-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.v7-platform-filter {
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    padding: 7px !important;
+    display: grid !important;
+    place-items: center !important;
+    border: 0 !important;
+    border-radius: 7px !important;
+    background: rgba(255,255,255,.065) !important;
+    color: #fff !important;
+    cursor: pointer;
+    transition: transform .14s var(--ease), background .14s ease, box-shadow .14s ease;
+}
+
+.v7-platform-filter img {
+    width: 29px !important;
+    height: 29px !important;
+    max-width: 29px !important;
+    max-height: 29px !important;
+    object-fit: contain;
+}
+
+.v7-platform-filter .fluent-icon {
+    font-size: 24px;
+}
+
+.v7-platform-filter > span:not(.fluent-icon) {
+    display: none !important;
+}
+
+.v7-platform-filter:hover,
+.v7-platform-filter.focused {
+    transform: translateY(-1px);
+    background: rgba(255,255,255,.12) !important;
+}
+
+.v7-platform-filter.active {
+    background: rgba(16,124,219,.9) !important;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,.22);
 }

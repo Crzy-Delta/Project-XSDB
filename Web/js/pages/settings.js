@@ -35,6 +35,7 @@ const accentColors = [
     "#F3F3F3"
 ];
 
+
 function renderSettings() {
     if (App.currentPage !== "settings")
         return;
@@ -405,24 +406,6 @@ function renderControllerSettings() {
             </div>
         </div>
 
-        <div class="settings-group-title">Controller UI</div>
-        <div class="settings-card">
-            <div class="setting-row">
-                <div class="setting-copy">
-                    <strong>Button glyph style</strong>
-                    <span>Choose which controller buttons XSDB displays on screen.</span>
-                </div>
-
-                <select id="controller-ui-style"
-                        class="select-input focusable"
-                        style="width:160px"
-                        onchange="setControllerUiStyle(this.value)">
-                    <option value="xbox" ${App.settings.controllerUiStyle !== "playstation" ? "selected" : ""}>Xbox</option>
-                    <option value="playstation" ${App.settings.controllerUiStyle === "playstation" ? "selected" : ""}>PlayStation</option>
-                </select>
-            </div>
-        </div>
-
         <div class="settings-group-title">Controls</div>
         <div class="settings-card">
             ${controllerMappingRow("D-pad / left stick", "Navigate spatially")}
@@ -626,9 +609,9 @@ function renderAboutSettings() {
             <div class="setting-row">
                 <div class="setting-copy">
                     <strong>Application</strong>
-                    <span>WPF + WebView2 desktop game dashboard.</span>
+                    <span>WPF + WebView2 desktop game dashboard. Launcher scans and controller navigation were expanded in 1.6.</span>
                 </div>
-                <span style="font-size:12px;color:var(--muted)">V7 Development</span>
+                <span style="font-size:12px;color:var(--muted)">1.6 Preview</span>
             </div>
 
             <div class="setting-row">
@@ -769,14 +752,7 @@ function applyCustomAccent() {
     setAccentColor(color.toUpperCase());
 }
 
-function setControllerUiStyle(style) {
-    App.settings.controllerUiStyle =
-        style === "playstation" ? "playstation" : "xbox";
 
-    saveAllSettings(false);
-    updateControllerHints?.();
-    renderSettings();
-}
 
 function saveAllSettings(showToast = false, extra = {}) {
     App.send({
@@ -796,7 +772,6 @@ function saveAllSettings(showToast = false, extra = {}) {
         controllerDeadzone: Number(App.settings.controllerDeadzone || 16000),
         controllerRepeatMs: Number(App.settings.controllerRepeatMs || 125),
         menuButtonOpensGuide: App.settings.menuButtonOpensGuide !== false,
-        controllerUiStyle: App.settings.controllerUiStyle === "playstation" ? "playstation" : "xbox",
         showProfileSelectorOnStartup: App.settings.showProfileSelectorOnStartup !== false,
         discordRpc: !!App.settings.discordRpc,
         discordApplicationId: App.settings.discordApplicationId || "",
@@ -811,6 +786,7 @@ function saveAllSettings(showToast = false, extra = {}) {
     if (showToast)
         App.toast("Settings saved");
 }
+
 
 document.addEventListener("app:image-selected", event => {
     if (event.detail.field !== "dashboardBackground")

@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using System.IO;
-
 namespace XboxDashboard.Services;
 
 public sealed record SteamGameCandidate(

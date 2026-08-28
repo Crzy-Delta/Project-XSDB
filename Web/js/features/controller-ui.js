@@ -1,33 +1,31 @@
-function controllerGlyph(button) {
-    const style = App.settings.controllerUiStyle === "playstation"
-        ? "playstation"
-        : "xbox";
+/*
+    Controller hint format
 
-    const playstation = {
-        a: "cross",
-        b: "circle",
-        x: "square",
-        y: "triangle",
-        lb: "l1",
-        rb: "r1",
-        lt: "l2",
-        rt: "r2",
-        menu: "options",
-        view: "share",
-        back: "share"
-    };
+    Use Segoe Fluent Icons HTML entities directly:
 
-    const name = style === "playstation"
-        ? (playstation[button] || button)
-        : button;
+    { icon: "&#xF093;", label: "Select" }
+    { icon: "&#xF10C;", label: "Previous" }
 
-    return `./assets/controller/${style}/${name}.png`;
-}
+    Useful controller glyphs in Segoe Fluent Icons:
+    F093 = ButtonA
+    F094 = ButtonB
+    F095 = ButtonY
+    F096 = ButtonX
+    F10A = TriggerLeft
+    F10B = TriggerRight
+    F10C = BumperLeft
+    F10D = BumperRight
+    F10E = Dpad
+*/
 
-function renderControllerHint(button, label) {
+function renderControllerHint(hint) {
+    const icon = String(hint?.icon || "");
+    const label = String(hint?.label || "");
+
     return `
         <span class="controller-hint">
-            <img src="${controllerGlyph(button)}" alt="${escapeAttribute(button.toUpperCase())}">
+            <span class="controller-font-button controller-font-button-glyph fluent-icon"
+                  aria-hidden="true">${icon}</span>
             <span>${escapeHtml(label)}</span>
         </span>
     `;
@@ -35,6 +33,7 @@ function renderControllerHint(button, label) {
 
 function updateControllerHints() {
     const root = document.getElementById("controller-hints");
+
     if (!root)
         return;
 
@@ -49,62 +48,88 @@ function updateControllerHints() {
         return;
     }
 
-    const profileSelector = document.querySelector(".v7-profile-selector-overlay");
-    const overlay = document.getElementById("overlay-root")?.innerHTML;
-    const guide = document.getElementById("guide-root")?.innerHTML;
+    const profileSelector =
+        document.querySelector(".v7-profile-selector-overlay");
+
+    const overlay =
+        !!document.getElementById("overlay-root")?.childElementCount;
+
+    const guide =
+        !!document.getElementById("guide-root")?.childElementCount;
 
     let hints;
 
     if (profileSelector) {
-        hints = [["a", "Select"], ["b", "Close"]];
+        hints = [
+            { icon: "&#xF093;", label: "Select" },
+            { icon: "&#xF094;", label: "Close" }
+        ];
     } else if (guide) {
-        hints = [["lb", "Previous tab"], ["rb", "Next tab"], ["a", "Select"], ["b", "Close"]];
+        hints = [
+            { icon: "&#xF10C;", label: "Previous tab" },
+            { icon: "&#xF10D;", label: "Next tab" },
+            { icon: "&#xF10A;", label: "Scroll up" },
+            { icon: "&#xF10B;", label: "Scroll down" },
+            { icon: "&#xEECA;", label: "Select" },
+            { icon: "&#xF094;", label: "Close" }
+        ];
     } else if (overlay) {
-        hints = [["a", "Select"], ["b", "Back"]];
+        hints = [
+            { icon: "&#xF093;", label: "Select" },
+            { icon: "&#xF10A;", label: "Scroll up" },
+            { icon: "&#xF10B;", label: "Scroll down" },
+            { icon: "&#xF094;", label: "Back" }
+        ];
     } else if (App.currentPage === "library") {
-        hints = [["a", "Open"], ["x", "Edit"], ["y", "Search"], ["menu", "Guide"]];
+        hints = [
+            { icon: "&#xF093;", label: "Open" },
+            { icon: "&#xF096;", label: "Edit" },
+            { icon: "&#xF095;", label: "Search" },
+            { icon: "&#xF10A;", label: "Scroll up" },
+            { icon: "&#xF10B;", label: "Scroll down" },
+            { icon: "&#xEDE3;", label: "Guide" }
+        ];
     } else {
-        hints = [["a", "Select"], ["y", "Search"], ["menu", "Guide"]];
+        hints = [
+            { icon: "&#xF093;", label: "Select" },
+            { icon: "&#xF10A;", label: "Scroll up" },
+            { icon: "&#xF10B;", label: "Scroll down" },
+            { icon: "&#xF10C;", label: "Previous" },
+            { icon: "&#xEECA;", label: "Next" },
+            { icon: "&#xEDE3;", label: "Guide" }
+        ];
     }
 
-    root.innerHTML = hints
-        .map(([button, label]) => renderControllerHint(button, label))
-        .join("");
+    root.innerHTML =
+        hints.map(renderControllerHint).join("");
 }
 
-/*
- * V7 controller router.
- * Guide and profile selector are modal surfaces: while either is open, controller
- * input never reaches dashboard page switching. LB/RB belongs to Guide tabs.
- */
 function handleControllerButton(button) {
     window.setInputMode?.("controller");
+
+    document.dispatchEvent(
+        new CustomEvent("app:controller-button", {
+            detail: button
+        })
+    );
 
     const profileSelectorOpen =
         !!document.querySelector(".v7-profile-selector-overlay");
 
     if (profileSelectorOpen) {
-        switch (button) {
-            case "UP":
-            case "DOWN":
-            case "LEFT":
-            case "RIGHT":
-                moveSpatialFocus(button);
-                break;
-            case "A":
-                activateFocused();
-                break;
-            case "B":
-                XSDBProfileSelector.close();
-                break;
-        }
+        if (["UP", "DOWN", "LEFT", "RIGHT"].includes(button))
+            moveSpatialFocus(button, { keepMode: true });
+        else if (button === "A")
+            activateFocused();
+        else if (button === "B")
+            XSDBProfileSelector.close();
 
         updateControllerHints();
         return;
     }
 
     const guideOpen =
-        !!document.getElementById("guide-root")?.innerHTML;
+        !!document.getElementById("guide-root")?.childElementCount;
 
     if (guideOpen) {
         switch (button) {
@@ -112,27 +137,33 @@ function handleControllerButton(button) {
             case "DOWN":
             case "LEFT":
             case "RIGHT":
-                moveSpatialFocus(button);
+                moveSpatialFocus(button, { keepMode: true });
                 break;
+
             case "A":
                 activateFocused();
                 break;
+
             case "B":
             case "GUIDE":
             case "START":
                 closeGuide();
                 break;
+
             case "LB":
                 guideCycleTab(-1);
                 break;
+
             case "RB":
                 guideCycleTab(1);
                 break;
+
             case "LT":
-                document.querySelector(".v7-guide-body")?.scrollBy({ top: -260, behavior: "smooth" });
+                scrollFocusedRegion(-1, .72);
                 break;
+
             case "RT":
-                document.querySelector(".v7-guide-body")?.scrollBy({ top: 260, behavior: "smooth" });
+                scrollFocusedRegion(1, .72);
                 break;
         }
 
@@ -145,46 +176,68 @@ function handleControllerButton(button) {
         case "DOWN":
         case "LEFT":
         case "RIGHT":
-            moveSpatialFocus(button);
+            moveSpatialFocus(button, { keepMode: true });
             break;
+
         case "A":
             activateFocused();
             break;
+
         case "B":
             if (!closeTopLayer() && App.currentPage !== "home")
                 App.page("home");
             break;
+
         case "X":
             editFocusedGame();
             break;
+
         case "Y":
             App.page("library");
-            setTimeout(() => document.getElementById("library-search")?.focus(), 70);
+
+            setTimeout(() => {
+                const search =
+                    document.getElementById("library-search");
+
+                search?.focus();
+
+                if (search)
+                    window.setFocused?.(search);
+            }, 70);
             break;
+
         case "GUIDE":
-        case "START":
             toggleGuide();
             break;
+
+        case "START":
+            App.page("settings");
+            break;
+
         case "BACK":
             App.page("library");
             break;
+
         case "LB":
             cyclePrimaryPage(-1);
             break;
+
         case "RB":
             cyclePrimaryPage(1);
             break;
+
         case "LT":
-            scrollCurrentPage(-1);
+            scrollFocusedRegion(-1, .72);
             break;
+
         case "RT":
-            scrollCurrentPage(1);
+            scrollFocusedRegion(1, .72);
             break;
     }
 
     updateControllerHints();
 }
 
-window.controllerGlyph = controllerGlyph;
+window.renderControllerHint = renderControllerHint;
 window.updateControllerHints = updateControllerHints;
 window.handleControllerButton = handleControllerButton;

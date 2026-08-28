@@ -18,7 +18,6 @@ function renderHome() {
         element.addEventListener("contextmenu", event => {
             event.preventDefault();
             const id = Number(element.dataset.gameId || 0);
-
             if (id > 0)
                 openGameEditor(id);
         });
@@ -48,183 +47,105 @@ function renderHomeGameRow(games) {
 
     return `
         <div class="home-game-row">
-            ${games.map(game =>
-                renderHomeGameCard(game)
-            ).join("")}
+            ${games.map(renderHomeGameCard).join("")}
 
-            <button class="game-card library-shortcut focusable"
+            <button class="game-card focusable"
                     onclick="App.page('library')"
                     title="Full library">
-
                 <div class="game-card-image library-shortcut-image">
-                    <img src="./assets/icons/library.png"
-                         alt=""
-                         class="library-shortcut-icon">
-                </div>
-
-                <div class="library-shortcut-copy">
-                    <strong>Full library</strong>
-                    <span>${App.games.length} games</span>
+                    <span class="fluent-icon" style="font-size:32px" aria-hidden="true">&#xE8F1;</span>
+                    <div class="home-game-selected-info">
+                        <strong>Full library</strong>
+                    </div>
                 </div>
             </button>
         </div>
     `;
 }
 
+function homePlatformBadge(game) {
+    const explicit = game.platformBadge || "";
+    if (explicit)
+        return XSDBPlatforms.image(explicit);
+
+    if (game.type === "Steam")
+        return XSDBPlatforms.image("steam");
+
+    if (game.type === "Executable")
+        return XSDBPlatforms.image("pc");
+
+    return "";
+}
+
 function renderHomeGameCard(game) {
     const image = game.cover || game.icon || "";
-
-    const badge =
-        game.platformBadge
-            ? XSDBPlatforms.image(game.platformBadge)
-            : "";
+    const badge = homePlatformBadge(game);
 
     return `
         <button class="game-card focusable"
                 data-game-id="${game.id}"
                 onclick="launchHomeGame(${game.id})"
                 title="${escapeAttribute(game.name)}">
-
             <div class="game-card-image">
+                ${image
+                    ? `<img class="game-card-cover" src="${escapeAttribute(image)}" alt="${escapeAttribute(game.name)}">`
+                    : `<div class="game-card-cover-placeholder"><span class="fluent-icon" style="font-size:31px">&#xE7FC;</span></div>`}
 
-                ${
-                    image
-                        ? `
-                            <img class="game-card-cover"
-                                 src="${escapeAttribute(image)}"
-                                 alt="${escapeAttribute(game.name)}">
-                          `
-                        : `
-                            <div class="game-card-cover-placeholder">
-                                <img src="./assets/icons/controller.png"
-                                     alt="">
-                            </div>
-                          `
-                }
-
-                ${
-                    badge
-                        ? `
-                            <img class="home-platform-badge"
-                                 src="${badge}"
-                                 alt="">
-                          `
-                        : ""
-                }
+                ${badge ? `<img class="home-platform-badge" src="${badge}" alt="">` : ""}
 
                 <div class="home-game-selected-info">
                     <strong>${escapeHtml(game.name)}</strong>
                 </div>
-
             </div>
         </button>
     `;
 }
 
 function renderHomeLowerGrid() {
-    const news = App.news.slice(0, 3);
+    const news = App.news.slice(0, 2);
     const slots = [];
-
-    slots.push(`
-        <button class="home-tile store-tile focusable"
-                onclick="App.send({type:'openStore'})">
-            <img class="home-tile-icon"
-                 src="./assets/icons/store.png"
-                 alt="">
-            <div class="home-tile-copy">
-                <strong>Microsoft Store</strong>
-                <span>Browse apps and games</span>
-            </div>
-        </button>
-    `);
-
-    for (const item of news) {
+for (const item of news)
         slots.push(renderHomeNewsTile(item));
-    }
 
     const fallbacks = [
-        {
-            icon: "library.png",
-            title: "My games & apps",
-            subtitle: "Manage your full library",
-            action: "App.page('library')"
-        },
-        {
-            icon: "profile.png",
-            title: "Profile",
-            subtitle: "Customize your profile",
-            action: "App.page('profile')"
-        },
-        {
-            icon: "settings.png",
-            title: "Settings",
-            subtitle: "Personalization and system",
-            action: "App.page('settings')"
-        }
+        { glyph: "&#xE8F1;", title: "My games & apps", subtitle: "Manage your full library", action: "App.page('library')" },
+        { glyph: "&#xE77B;", title: "Profile", subtitle: "Tags, gamerscore and customization", action: "App.page('profile')" },
+        { glyph: "&#xE713;", title: "Settings", subtitle: "Personalization and system", action: "App.page('settings')" }
     ];
 
     let fallbackIndex = 0;
-
     while (slots.length < 4) {
         const item = fallbacks[fallbackIndex++ % fallbacks.length];
-
         slots.push(`
-            <button class="home-tile focusable"
-                    onclick="${item.action}">
-                <div class="home-tile-bg"
-                     style="background:linear-gradient(135deg,#24282c,#151719)"></div>
-                <img class="home-tile-icon"
-                     style="z-index:2;left:34px;top:34px;transform:none;width:26px;height:26px"
-                     src="./assets/icons/${item.icon}"
-                     alt="">
-                <div class="home-tile-copy">
-                    <strong>${item.title}</strong>
-                    <span>${item.subtitle}</span>
-                </div>
+            <button class="home-tile focusable" onclick="${item.action}">
+                <div class="home-tile-bg" style="background:linear-gradient(135deg,#24282c,#151719)"></div>
+                <span class="home-tile-icon fluent-icon" style="z-index:2;left:34px;top:34px;transform:none;font-size:25px" aria-hidden="true">${item.glyph}</span>
+                <div class="home-tile-copy"><strong>${item.title}</strong><span>${item.subtitle}</span></div>
             </button>
         `);
     }
 
-    return `
-        <div class="home-lower-grid">
-            ${slots.join("")}
-        </div>
-    `;
+    return `<div class="home-lower-grid">${slots.join("")}</div>`;
 }
 
 function renderHomeNewsTile(item) {
     const image = item.image || "";
     const action = item.action || "";
-
     return `
-        <button class="home-tile focusable"
-                ${action ? `data-news-url="${escapeAttribute(action)}"` : ""}>
-            <div class="home-tile-bg"
-                 style="${image ? `background-image:url('${image}')` : "background:linear-gradient(135deg,#26333a,#151719)"}">
-            </div>
-
-            <div class="home-tile-copy">
-                <strong>${escapeHtml(item.title || "News")}</strong>
-                <span>${escapeHtml(item.description || "")}</span>
-            </div>
+        <button class="home-tile focusable" ${action ? `data-news-url="${escapeAttribute(action)}"` : ""}>
+            <div class="home-tile-bg" style="${image ? `background-image:url('${image}')` : "background:linear-gradient(135deg,#26333a,#151719)"}"></div>
+            <div class="home-tile-copy"><strong>${escapeHtml(item.title || "News")}</strong><span>${escapeHtml(item.description || "")}</span></div>
         </button>
     `;
 }
 
 function escapeJsString(value = "") {
-    return String(value)
-        .replaceAll("\\", "\\\\")
-        .replaceAll("'", "\\'")
-        .replaceAll("\n", "\\n")
-        .replaceAll("\r", "");
+    return String(value).replaceAll("\\", "\\\\").replaceAll("'", "\\'").replaceAll("\n", "\\n").replaceAll("\r", "");
 }
 
 function launchHomeGame(id) {
     App.focusGame(id);
-    App.send({
-        type: "launchGame",
-        id
-    });
+    App.send({ type: "launchGame", id });
 }
 
 window.renderHome = renderHome;

@@ -14,6 +14,9 @@ public partial class MainWindow : Window
     private readonly DatabaseService _database;
     private readonly GameService _gameService;
     private readonly SteamService _steamService;
+    private readonly EpicGamesService _epicGamesService;
+    private readonly BattleNetService _battleNetService;
+    private readonly GogService _gogService;
     private readonly WindowsService _windowsService;
     private readonly SettingsService _settingsService;
     private readonly ControllerService _controllerService;
@@ -44,6 +47,9 @@ public partial class MainWindow : Window
         _database = new DatabaseService();
         _gameService = new GameService(_database);
         _steamService = new SteamService();
+        _epicGamesService = new EpicGamesService();
+        _battleNetService = new BattleNetService();
+        _gogService = new GogService();
         _windowsService = new WindowsService();
         _settingsService = new SettingsService();
         _controllerService = new ControllerService();
@@ -56,6 +62,9 @@ public partial class MainWindow : Window
 
         _profile = _settingsService.LoadProfile();
         _settings = _settingsService.LoadSettings();
+
+        _profile.Tags ??= [];
+        _profile.Badges ??= [];
 
         ApplyControllerSettings();
 
@@ -230,6 +239,14 @@ public partial class MainWindow : Window
 
                 case "scanSteam":
                     SendSteamScanToWeb();
+                    break;
+
+                case "scanLauncher":
+                    SendLauncherScanToWeb(root);
+                    break;
+
+                case "scanAllLaunchers":
+                    SendAllLauncherScansToWeb();
                     break;
 
                 case "toggleFullscreen":
@@ -459,6 +476,7 @@ public partial class MainWindow : Window
         }
         else
         {
+            _discordRpcService.ClearGame();
             _discordRpcService.SetPage(page);
         }
 
@@ -530,9 +548,65 @@ public partial class MainWindow : Window
                 .ToList();
         }
 
+        if (TryGetInt(root, "gamerscore", out int gamerscore))
+            _profile.Gamerscore = Math.Clamp(gamerscore, 0, 9_999_999);
+
+        if (TryGetInt(root, "achievementCount", out int achievementCount))
+            _profile.AchievementCount = Math.Clamp(achievementCount, 0, 999_999);
+
+        if (root.TryGetProperty("badges", out JsonElement badgesElement) &&
+            badgesElement.ValueKind == JsonValueKind.Array)
+        {
+            var badges = new List<ProfileBadge>();
+
+            foreach (JsonElement badgeElement in badgesElement.EnumerateArray().Take(12))
+            {
+                if (badgeElement.ValueKind != JsonValueKind.Object)
+                    continue;
+
+                string badgeType = badgeElement.TryGetProperty("type", out JsonElement badgeTypeElement)
+                    ? badgeTypeElement.GetString()?.Trim().ToLowerInvariant() ?? "text"
+                    : "text";
+
+                string text = badgeElement.TryGetProperty("text", out JsonElement badgeTextElement)
+                    ? badgeTextElement.GetString()?.Trim() ?? ""
+                    : "";
+
+                string image = badgeElement.TryGetProperty("image", out JsonElement badgeImageElement)
+                    ? ToLocalPath(badgeImageElement.GetString())
+                    : "";
+
+                badgeType = badgeType == "image" ? "image" : "text";
+
+                if (badgeType == "text")
+                {
+                    if (string.IsNullOrWhiteSpace(text))
+                        continue;
+
+                    if (text.Length > 20)
+                        text = text[..20];
+                }
+                else if (string.IsNullOrWhiteSpace(image))
+                {
+                    continue;
+                }
+
+                badges.Add(new ProfileBadge
+                {
+                    Type = badgeType,
+                    Text = text,
+                    ImagePath = image
+                });
+            }
+
+            _profile.Badges = badges;
+        }
+
         if (string.IsNullOrWhiteSpace(_profile.Gamertag))
             _profile.Gamertag = _profile.Name;
 
+        PrepareProfileAvatarFile();
+        PrepareProfileBadgeFiles();
         _settingsService.SaveProfile(_profile);
         SendProfileToWeb();
     }
@@ -564,6 +638,108 @@ public partial class MainWindow : Window
         setter(value);
     }
 
+    private void PrepareProfileAvatarFile()
+    {
+        if (string.IsNullOrWhiteSpace(_profile.Avatar) ||
+            _profile.Avatar.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+            _profile.Avatar.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string source = ToLocalPath(_profile.Avatar);
+        if (!File.Exists(source))
+            return;
+
+        string directory = Path.Combine(
+            _database.DataDirectory,
+            "Profile");
+
+        Directory.CreateDirectory(directory);
+
+        string extension = Path.GetExtension(source);
+        if (string.IsNullOrWhiteSpace(extension))
+            extension = ".png";
+
+        string destination = Path.Combine(
+            directory,
+            "avatar" + extension.ToLowerInvariant());
+
+        try
+        {
+            if (!string.Equals(
+                    Path.GetFullPath(source),
+                    Path.GetFullPath(destination),
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                File.Copy(source, destination, true);
+            }
+
+            _profile.Avatar = destination;
+        }
+        catch
+        {
+            _profile.Avatar = source;
+        }
+    }
+
+    private void PrepareProfileBadgeFiles()
+    {
+        if (_profile.Badges.Count == 0)
+            return;
+
+        string badgeDirectory = Path.Combine(
+            _database.DataDirectory,
+            "Profile",
+            "Badges");
+
+        Directory.CreateDirectory(badgeDirectory);
+
+        for (int index = 0; index < _profile.Badges.Count; index++)
+        {
+            ProfileBadge badge = _profile.Badges[index];
+
+            if (badge.Type != "image" ||
+                string.IsNullOrWhiteSpace(badge.ImagePath) ||
+                badge.ImagePath.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                badge.ImagePath.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            string source = ToLocalPath(badge.ImagePath);
+
+            if (!File.Exists(source))
+                continue;
+
+            string extension = Path.GetExtension(source);
+
+            if (string.IsNullOrWhiteSpace(extension))
+                extension = ".png";
+
+            string destination = Path.Combine(
+                badgeDirectory,
+                $"badge-{index}{extension.ToLowerInvariant()}");
+
+            try
+            {
+                if (!string.Equals(
+                        Path.GetFullPath(source),
+                        Path.GetFullPath(destination),
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    File.Copy(source, destination, true);
+                }
+
+                badge.ImagePath = destination;
+            }
+            catch
+            {
+                badge.ImagePath = source;
+            }
+        }
+    }
+
     private void HandleSaveSettings(JsonElement root)
     {
         if (TryGetBoolean(root, "startFullscreen", out bool startFullscreen))
@@ -589,12 +765,6 @@ public partial class MainWindow : Window
 
         if (TryGetBoolean(root, "showProfileSelectorOnStartup", out bool showProfileSelector))
             _settings.ShowProfileSelectorOnStartup = showProfileSelector;
-
-        if (root.TryGetProperty("controllerUiStyle", out JsonElement controllerUiStyle))
-        {
-            string style = controllerUiStyle.GetString()?.Trim().ToLowerInvariant() ?? "xbox";
-            _settings.ControllerUiStyle = style == "playstation" ? "playstation" : "xbox";
-        }
 
         if (TryGetBoolean(root, "discordRpc", out bool discordRpc))
             _settings.DiscordRpc = discordRpc;
@@ -672,6 +842,8 @@ public partial class MainWindow : Window
 
         SendSettingsToWeb();
     }
+
+
 
     private void ApplyControllerSettings()
     {
@@ -1030,6 +1202,85 @@ public partial class MainWindow : Window
             });
     }
 
+    private void SendLauncherScanToWeb(JsonElement root)
+    {
+        string source = root.TryGetProperty("source", out JsonElement sourceElement)
+            ? sourceElement.GetString()?.Trim().ToLowerInvariant() ?? ""
+            : "";
+
+        List<LauncherGameCandidate> games;
+
+        try
+        {
+            games = source switch
+            {
+                "epic" => _epicGamesService.ScanInstalledGames(),
+                "battlenet" => _battleNetService.ScanInstalledGames(),
+                "gog" => _gogService.ScanInstalledGames(),
+                _ => []
+            };
+        }
+        catch
+        {
+            games = [];
+        }
+
+        SendLauncherCandidatesToWeb(source, games);
+    }
+
+    private void SendAllLauncherScansToWeb()
+    {
+        var games = new List<LauncherGameCandidate>();
+
+        try
+        {
+            games.AddRange(_epicGamesService.ScanInstalledGames());
+        }
+        catch
+        {
+        }
+
+        try
+        {
+            games.AddRange(_battleNetService.ScanInstalledGames());
+        }
+        catch
+        {
+        }
+
+        try
+        {
+            games.AddRange(_gogService.ScanInstalledGames());
+        }
+        catch
+        {
+        }
+
+        SendLauncherCandidatesToWeb("all", games);
+    }
+
+    private void SendLauncherCandidatesToWeb(
+        string source,
+        IEnumerable<LauncherGameCandidate> games)
+    {
+        SendWebMessage(
+            new
+            {
+                type = "launcherScanResult",
+                source,
+                games = games.Select(game => new
+                {
+                    source = game.Source,
+                    id = game.Id,
+                    name = game.Name,
+                    installPath = game.InstallPath,
+                    executablePath = game.ExecutablePath,
+                    launchUri = game.LaunchUri,
+                    platformBadge = game.PlatformBadge
+                })
+            });
+    }
+
     private void SendGamesToWeb()
     {
         var games = _gameService
@@ -1125,7 +1376,17 @@ public partial class MainWindow : Window
                     location = _profile.Location,
                     status = _profile.Status,
                     theme = _profile.Theme,
-                    tags = _profile.Tags
+                    gamerscore = _profile.Gamerscore,
+                    achievementCount = _profile.AchievementCount,
+                    tags = _profile.Tags,
+                    badges = _profile.Badges.Select(badge => new
+                    {
+                        type = badge.Type == "image" ? "image" : "text",
+                        text = badge.Text ?? "",
+                        image = badge.Type == "image"
+                            ? ToWebUri(badge.ImagePath) ?? ""
+                            : ""
+                    })
                 }
             });
     }
@@ -1155,9 +1416,7 @@ public partial class MainWindow : Window
                     controllerDeadzone = _settings.ControllerDeadzone,
                     controllerRepeatMs = _settings.ControllerRepeatMs,
                     menuButtonOpensGuide = _settings.MenuButtonOpensGuide,
-                    controllerUiStyle = _settings.ControllerUiStyle,
-                    showProfileSelectorOnStartup = _settings.ShowProfileSelectorOnStartup,
-                    discordRpc = _settings.DiscordRpc,
+                    showProfileSelectorOnStartup = _settings.ShowProfileSelectorOnStartup,                    discordRpc = _settings.DiscordRpc,
                     discordApplicationId = _settings.DiscordApplicationId,
                     discordRpcShowElapsedTime = _settings.DiscordRpcShowElapsedTime,
                     discordRpcLargeImageKey = _settings.DiscordRpcLargeImageKey,
@@ -1263,6 +1522,7 @@ public partial class MainWindow : Window
             }
             else
             {
+                _discordRpcService.ClearGame();
                 _discordRpcService.SetPage(_currentPage);
             }
 
@@ -1305,6 +1565,7 @@ public partial class MainWindow : Window
         }
         else
         {
+            _discordRpcService.ClearGame();
             _discordRpcService.SetPage(_currentPage);
         }
     }

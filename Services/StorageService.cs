@@ -1,6 +1,5 @@
 using XboxDashboard.Models;
 using System.IO;
-
 namespace XboxDashboard.Services;
 
 public sealed class StorageService

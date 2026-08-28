@@ -11,6 +11,13 @@ public sealed class DiscordRpcService : IDisposable
     private string _smallImageKey = "";
     private bool _showElapsedTime = true;
 
+    // Keep one stable XSDB session timestamp. Changing page, opening Guide,
+    // settings, profile or another dashboard menu must not restart Discord time.
+    private readonly DateTime _dashboardStartedAt = DateTime.UtcNow;
+    private string _currentPage = "home";
+    private string _activeGameName = "";
+    private DateTime? _activeGameStartedAt;
+
     public bool IsConfigured =>
         _client is not null &&
         !string.IsNullOrWhiteSpace(_applicationId);
@@ -38,13 +45,15 @@ public sealed class DiscordRpcService : IDisposable
             return;
         }
 
+        // Settings are frequently re-sent by the WebView. Reusing the same
+        // Discord client prevents a new Rich Presence session from being made.
         if (_client is not null && id == _applicationId)
         {
-            SetPage("home");
+            RefreshPresence();
             return;
         }
 
-        Dispose();
+        DisposeClientOnly();
 
         try
         {
@@ -56,11 +65,11 @@ public sealed class DiscordRpcService : IDisposable
             };
 
             _client.Initialize();
-            SetPage("home");
+            RefreshPresence();
         }
         catch
         {
-            Dispose();
+            DisposeClientOnly();
         }
     }
 
@@ -72,7 +81,74 @@ public sealed class DiscordRpcService : IDisposable
 
     public void SetPage(string page)
     {
-        (string details, string state) = page switch
+        _currentPage = string.IsNullOrWhiteSpace(page)
+            ? "home"
+            : page.Trim().ToLowerInvariant();
+
+        // Page changes are only used when no game is active. Do not replace
+        // an active game's timestamp just because a menu was opened.
+        if (!string.IsNullOrWhiteSpace(_activeGameName))
+        {
+            RefreshPresence();
+            return;
+        }
+
+        RefreshPresence();
+    }
+
+    public void SetGame(
+        string gameName,
+        DateTime? startedAt = null)
+    {
+        string normalized = gameName?.Trim() ?? "";
+
+        if (string.IsNullOrWhiteSpace(normalized))
+        {
+            ClearGame();
+            return;
+        }
+
+        bool sameGame = string.Equals(
+            _activeGameName,
+            normalized,
+            StringComparison.OrdinalIgnoreCase);
+
+        _activeGameName = normalized;
+
+        // Preserve the first timestamp for this running game. MainWindow may
+        // call SetGame again when a menu opens or settings are saved.
+        if (!sameGame || !_activeGameStartedAt.HasValue)
+        {
+            _activeGameStartedAt =
+                startedAt?.ToUniversalTime() ?? DateTime.UtcNow;
+        }
+
+        RefreshPresence();
+    }
+
+    public void ClearGame()
+    {
+        _activeGameName = "";
+        _activeGameStartedAt = null;
+        RefreshPresence();
+    }
+
+    private void RefreshPresence()
+    {
+        if (_client is null)
+            return;
+
+        if (!string.IsNullOrWhiteSpace(_activeGameName))
+        {
+            SetPresence(
+                _activeGameName,
+                "Playing on PC",
+                _activeGameStartedAt,
+                _activeGameName);
+            return;
+        }
+
+        (string details, string state) = _currentPage switch
         {
             "library" => ("XSDB", "Browsing game library"),
             "settings" => ("XSDB", "Customizing settings"),
@@ -83,19 +159,8 @@ public sealed class DiscordRpcService : IDisposable
         SetPresence(
             details,
             state,
-            startedAt: null,
+            _dashboardStartedAt,
             gameName: null);
-    }
-
-    public void SetGame(
-        string gameName,
-        DateTime? startedAt = null)
-    {
-        SetPresence(
-            gameName,
-            "Playing on PC",
-            startedAt,
-            gameName);
     }
 
     private void SetPresence(
@@ -158,7 +223,7 @@ public sealed class DiscordRpcService : IDisposable
         return assets;
     }
 
-    public void Dispose()
+    private void DisposeClientOnly()
     {
         try
         {
@@ -179,5 +244,12 @@ public sealed class DiscordRpcService : IDisposable
 
         _client = null;
         _applicationId = "";
+    }
+
+    public void Dispose()
+    {
+        DisposeClientOnly();
+        _activeGameName = "";
+        _activeGameStartedAt = null;
     }
 }

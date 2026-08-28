@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="./css/components/profile-selector.css">
     <link rel="stylesheet" href="./css/features/controller-ui.css">
     <link rel="stylesheet" href="./css/features/platform-badges.css">
+    <link rel="stylesheet" href="./css/features/fluent-icons.css">
 </head>
 <body data-input-mode="pointer" data-controller-connected="false">
     <div id="dashboard-background" aria-hidden="true"></div>
@@ -34,43 +35,63 @@
                 </div>
             </button>
 
-            <nav class="top-nav" aria-label="Primary navigation">
-                <button class="icon-button focusable active"
+            <nav class="top-nav xsdb-top-nav" aria-label="Primary navigation">
+                <button class="icon-button nav-icon-button focusable active"
                         data-page="home"
                         data-focus-id="home"
+                        data-nav-icon="home"
                         type="button"
-                        title="Home">
-                    <img src="./assets/icons/home.png" alt="">
+                        aria-label="Home">
+                    <span class="nav-icon-visual" aria-hidden="true">
+                        <span class="fluent-icon">&#xE80F;</span>
+                    </span>
+                    <span class="nav-button-label">Home</span>
                 </button>
 
-                <button class="icon-button focusable"
+                <button class="icon-button nav-icon-button focusable"
                         data-page="library"
                         data-focus-id="library"
+                        data-nav-icon="library"
                         type="button"
-                        title="My games and apps">
-                    <img src="./assets/icons/library.png" alt="">
+                        aria-label="Library">
+                    <span class="nav-icon-visual" aria-hidden="true">
+                        <span class="fluent-icon">&#xE8F1;</span>
+                    </span>
+                    <span class="nav-button-label">Library</span>
                 </button>
-
-                <button class="icon-button focusable"
+<button class="icon-button nav-icon-button focusable"
                         data-action="search"
+                        data-nav-icon="search"
                         type="button"
-                        title="Search">
-                    <img src="./assets/icons/search.png" alt="">
+                        aria-label="Search">
+                    <span class="nav-icon-visual" aria-hidden="true">
+                        <span class="fluent-icon">&#xE721;</span>
+                    </span>
+                    <span class="nav-button-label">Search</span>
                 </button>
 
-                <button class="icon-button focusable"
+                <button class="icon-button nav-icon-button focusable"
                         data-page="settings"
                         data-focus-id="settings"
+                        data-nav-icon="settings"
                         type="button"
-                        title="Settings">
-                    <img src="./assets/icons/settings.png" alt="">
+                        aria-label="Settings">
+                    <span class="nav-icon-visual" aria-hidden="true">
+                        <span class="fluent-icon">&#xE713;</span>
+                    </span>
+                    <span class="nav-button-label">Settings</span>
                 </button>
 
-                <button class="icon-button focusable guide-button"
+                <button class="icon-button nav-icon-button focusable guide-button"
                         data-action="guide"
+                        data-nav-icon="guide"
                         type="button"
-                        title="Guide">
-                    <img src="./assets/icons/guide.png" alt="">
+                        aria-label="Guide">
+                    <span class="nav-icon-visual" aria-hidden="true">
+                        <span class="fluent-icon">&#xE990;</span>
+                        
+                    </span>
+                    <span class="nav-button-label">Guide</span>
                 </button>
             </nav>
 

@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace XboxDashboard.Services;
 
+
 public sealed class ControllerService : IDisposable
 {
     private const ushort DpadUp = 0x0001;
@@ -14,14 +15,14 @@ public sealed class ControllerService : IDisposable
     private const ushort RightThumb = 0x0080;
     private const ushort LeftShoulder = 0x0100;
     private const ushort RightShoulder = 0x0200;
-
-    // Best-effort Guide bit exposed by XInputGetStateEx when available.
     private const ushort Guide = 0x0400;
-
     private const ushort A = 0x1000;
     private const ushort B = 0x2000;
     private const ushort X = 0x4000;
     private const ushort Y = 0x8000;
+
+    private const uint ErrorSuccess = 0;
+    private const uint NoController = uint.MaxValue;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct XInputState
@@ -64,27 +65,36 @@ public sealed class ControllerService : IDisposable
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool FreeLibrary(IntPtr module);
 
+    private sealed class RepeatState
+    {
+        public bool WasDown { get; set; }
+        public DateTime NextRepeat { get; set; }
+    }
+
     private readonly object _sync = new();
-    private readonly Dictionary<string, DateTime> _repeatTimes = new();
+    private readonly Dictionary<string, RepeatState> _repeatStates =
+        new(StringComparer.OrdinalIgnoreCase);
 
     private CancellationTokenSource? _cts;
     private Task? _loop;
     private ushort _previousButtons;
-    private bool _leftTriggerDown;
-    private bool _rightTriggerDown;
     private bool _connected;
+    private uint _activeController = NoController;
     private IntPtr _xInputModule;
     private XInputGetStateExDelegate? _getStateEx;
 
     public int Deadzone { get; set; } = 16000;
     public int RepeatMilliseconds { get; set; } = 125;
     public int InitialRepeatDelayMilliseconds { get; set; } = 300;
+    public int TriggerRepeatMilliseconds { get; set; } = 220;
 
     public event Action<string>? ButtonPressed;
     public event Action<bool>? ConnectionChanged;
 
     public bool IsRunning => _loop is { IsCompleted: false };
     public bool IsConnected => _connected;
+    public int ActiveControllerIndex =>
+        _activeController == NoController ? -1 : (int)_activeController;
 
     public ControllerService()
     {
@@ -107,46 +117,40 @@ public sealed class ControllerService : IDisposable
     {
         while (!cancellationToken.IsCancellationRequested)
         {
-            XInputState state;
-            uint result = GetState(0, out state);
-            bool connectedNow = result == 0;
-
-            UpdateConnection(connectedNow);
-
-            if (connectedNow)
+            try
             {
-                ushort current = state.Gamepad.Buttons;
+                bool found = TryGetActiveState(
+                    out uint controllerIndex,
+                    out XInputState state);
 
-                CheckButton(current, A, "A");
-                CheckButton(current, B, "B");
-                CheckButton(current, X, "X");
-                CheckButton(current, Y, "Y");
-                CheckButton(current, StartButton, "START");
-                CheckButton(current, BackButton, "BACK");
-                CheckButton(current, LeftShoulder, "LB");
-                CheckButton(current, RightShoulder, "RB");
-                CheckButton(current, LeftThumb, "LSTICK");
-                CheckButton(current, RightThumb, "RSTICK");
-                CheckButton(current, Guide, "GUIDE");
+                if (!found)
+                {
+                    if (_activeController != NoController)
+                    {
+                        _activeController = NoController;
+                        ResetInputState();
+                    }
 
-                CheckRepeatButton(current, DpadUp, "UP");
-                CheckRepeatButton(current, DpadDown, "DOWN");
-                CheckRepeatButton(current, DpadLeft, "LEFT");
-                CheckRepeatButton(current, DpadRight, "RIGHT");
+                    UpdateConnection(false);
+                }
+                else
+                {
+                    if (_activeController != controllerIndex)
+                    {
+                        _activeController = controllerIndex;
+                        ResetInputState();
+                    }
 
-                CheckAnalogDirections(
-                    state.Gamepad.LeftX,
-                    state.Gamepad.LeftY);
-
-                CheckTriggers(
-                    state.Gamepad.LeftTrigger,
-                    state.Gamepad.RightTrigger);
-
-                _previousButtons = current;
+                    UpdateConnection(true);
+                    ProcessState(state);
+                }
             }
-            else
+            catch
             {
+                // A transient XInput error should never terminate controller input.
+                _activeController = NoController;
                 ResetInputState();
+                UpdateConnection(false);
             }
 
             try
@@ -158,6 +162,69 @@ public sealed class ControllerService : IDisposable
                 break;
             }
         }
+    }
+
+    private bool TryGetActiveState(
+        out uint controllerIndex,
+        out XInputState state)
+    {
+        // Prefer the controller already in use so reconnecting another pad does
+        // not unexpectedly steal focus.
+        if (_activeController != NoController &&
+            GetState(_activeController, out state) == ErrorSuccess)
+        {
+            controllerIndex = _activeController;
+            return true;
+        }
+
+        for (uint index = 0; index < 4; index++)
+        {
+            if (GetState(index, out state) == ErrorSuccess)
+            {
+                controllerIndex = index;
+                return true;
+            }
+        }
+
+        controllerIndex = NoController;
+        state = default;
+        return false;
+    }
+
+    private void ProcessState(XInputState state)
+    {
+        ushort current = state.Gamepad.Buttons;
+
+        CheckEdgeButton(current, A, "A");
+        CheckEdgeButton(current, B, "B");
+        CheckEdgeButton(current, X, "X");
+        CheckEdgeButton(current, Y, "Y");
+        CheckEdgeButton(current, StartButton, "START");
+        CheckEdgeButton(current, BackButton, "BACK");
+        CheckEdgeButton(current, LeftShoulder, "LB");
+        CheckEdgeButton(current, RightShoulder, "RB");
+        CheckEdgeButton(current, LeftThumb, "LSTICK");
+        CheckEdgeButton(current, RightThumb, "RSTICK");
+        CheckEdgeButton(current, Guide, "GUIDE");
+
+        CheckRepeatDigital(current, DpadUp, "UP");
+        CheckRepeatDigital(current, DpadDown, "DOWN");
+        CheckRepeatDigital(current, DpadLeft, "LEFT");
+        CheckRepeatDigital(current, DpadRight, "RIGHT");
+
+        CheckLeftStick(state.Gamepad.LeftX, state.Gamepad.LeftY);
+
+        CheckRepeatBoolean(
+            state.Gamepad.LeftTrigger >= 150,
+            "LT",
+            TriggerRepeatMilliseconds);
+
+        CheckRepeatBoolean(
+            state.Gamepad.RightTrigger >= 150,
+            "RT",
+            TriggerRepeatMilliseconds);
+
+        _previousButtons = current;
     }
 
     private void UpdateConnection(bool connected)
@@ -186,121 +253,98 @@ public sealed class ControllerService : IDisposable
         return XInputGetState(index, out state);
     }
 
-    private void CheckButton(
+    private void CheckEdgeButton(
         ushort current,
         ushort mask,
         string name)
     {
-        bool pressed = (current & mask) != 0;
-        bool wasPressed = (_previousButtons & mask) != 0;
+        bool down = (current & mask) != 0;
+        bool wasDown = (_previousButtons & mask) != 0;
 
-        if (pressed && !wasPressed)
+        if (down && !wasDown)
             ButtonPressed?.Invoke(name);
     }
 
-    private void CheckRepeatButton(
+    private void CheckRepeatDigital(
         ushort current,
         ushort mask,
         string name)
     {
-        bool pressed = (current & mask) != 0;
-        bool wasPressed = (_previousButtons & mask) != 0;
-
-        if (!pressed)
-        {
-            _repeatTimes.Remove(name);
-            return;
-        }
-
-        DateTime now = DateTime.UtcNow;
-
-        if (!wasPressed)
-        {
-            ButtonPressed?.Invoke(name);
-            _repeatTimes[name] = now.AddMilliseconds(
-                InitialRepeatDelayMilliseconds);
-            return;
-        }
-
-        if (_repeatTimes.TryGetValue(name, out DateTime next) &&
-            now >= next)
-        {
-            ButtonPressed?.Invoke(name);
-            _repeatTimes[name] = now.AddMilliseconds(
-                Math.Clamp(RepeatMilliseconds, 70, 350));
-        }
+        CheckRepeatBoolean(
+            (current & mask) != 0,
+            $"DPAD_{name}",
+            RepeatMilliseconds,
+            name);
     }
 
-    private void CheckAnalogDirections(short x, short y)
+    private void CheckLeftStick(short x, short y)
     {
         int deadzone = Math.Clamp(Deadzone, 6000, 30000);
-        string? direction = null;
+        int absX = Math.Abs((int)x);
+        int absY = Math.Abs((int)y);
+        string? activeDirection = null;
 
-        if (Math.Abs(x) > Math.Abs(y))
+        if (absX >= deadzone || absY >= deadzone)
         {
-            if (x > deadzone)
-                direction = "STICK_RIGHT";
-            else if (x < -deadzone)
-                direction = "STICK_LEFT";
-        }
-        else
-        {
-            if (y > deadzone)
-                direction = "STICK_UP";
-            else if (y < -deadzone)
-                direction = "STICK_DOWN";
-        }
-
-        string[] keys =
-        [
-            "STICK_UP",
-            "STICK_DOWN",
-            "STICK_LEFT",
-            "STICK_RIGHT"
-        ];
-
-        foreach (string key in keys)
-        {
-            if (key != direction)
-                _repeatTimes.Remove(key);
+            if (absX > absY * 1.15)
+                activeDirection = x > 0 ? "RIGHT" : "LEFT";
+            else if (absY > absX * 1.15)
+                activeDirection = y > 0 ? "UP" : "DOWN";
+            else if (absY >= absX)
+                activeDirection = y > 0 ? "UP" : "DOWN";
+            else
+                activeDirection = x > 0 ? "RIGHT" : "LEFT";
         }
 
-        if (direction is null)
-            return;
-
-        DateTime now = DateTime.UtcNow;
-
-        if (!_repeatTimes.TryGetValue(direction, out DateTime next))
+        foreach (string direction in new[] { "UP", "DOWN", "LEFT", "RIGHT" })
         {
-            ButtonPressed?.Invoke(
-                direction.Replace("STICK_", ""));
-
-            _repeatTimes[direction] = now.AddMilliseconds(
-                InitialRepeatDelayMilliseconds);
-        }
-        else if (now >= next)
-        {
-            ButtonPressed?.Invoke(
-                direction.Replace("STICK_", ""));
-
-            _repeatTimes[direction] = now.AddMilliseconds(
-                Math.Clamp(RepeatMilliseconds, 70, 350));
+            CheckRepeatBoolean(
+                activeDirection == direction,
+                $"STICK_{direction}",
+                RepeatMilliseconds,
+                direction);
         }
     }
 
-    private void CheckTriggers(byte leftTrigger, byte rightTrigger)
+    private void CheckRepeatBoolean(
+        bool down,
+        string stateKey,
+        int repeatMs,
+        string? eventName = null)
     {
-        bool leftDown = leftTrigger >= 180;
-        bool rightDown = rightTrigger >= 180;
+        eventName ??= stateKey;
 
-        if (leftDown && !_leftTriggerDown)
-            ButtonPressed?.Invoke("LT");
+        if (!_repeatStates.TryGetValue(stateKey, out RepeatState? state))
+        {
+            state = new RepeatState();
+            _repeatStates[stateKey] = state;
+        }
 
-        if (rightDown && !_rightTriggerDown)
-            ButtonPressed?.Invoke("RT");
+        DateTime now = DateTime.UtcNow;
 
-        _leftTriggerDown = leftDown;
-        _rightTriggerDown = rightDown;
+        if (!down)
+        {
+            state.WasDown = false;
+            state.NextRepeat = default;
+            return;
+        }
+
+        if (!state.WasDown)
+        {
+            state.WasDown = true;
+            state.NextRepeat = now.AddMilliseconds(
+                Math.Clamp(InitialRepeatDelayMilliseconds, 180, 800));
+
+            ButtonPressed?.Invoke(eventName);
+            return;
+        }
+
+        if (state.NextRepeat != default && now >= state.NextRepeat)
+        {
+            ButtonPressed?.Invoke(eventName);
+            state.NextRepeat = now.AddMilliseconds(
+                Math.Clamp(repeatMs, 70, 500));
+        }
     }
 
     private void TryLoadExtendedXInput()
@@ -312,6 +356,8 @@ public sealed class ControllerService : IDisposable
             if (_xInputModule == IntPtr.Zero)
                 return;
 
+            // Ordinal 100 is XInputGetStateEx and exposes the Guide button on
+            // Windows versions/drivers where Microsoft provides it.
             IntPtr address = GetProcAddress(
                 _xInputModule,
                 (IntPtr)100);
@@ -332,9 +378,7 @@ public sealed class ControllerService : IDisposable
     private void ResetInputState()
     {
         _previousButtons = 0;
-        _leftTriggerDown = false;
-        _rightTriggerDown = false;
-        _repeatTimes.Clear();
+        _repeatStates.Clear();
     }
 
     public void Stop()
@@ -345,6 +389,7 @@ public sealed class ControllerService : IDisposable
             _cts?.Dispose();
             _cts = null;
             _loop = null;
+            _activeController = NoController;
             ResetInputState();
             UpdateConnection(false);
         }

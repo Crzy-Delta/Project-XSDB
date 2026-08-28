@@ -1,0 +1,106 @@
+/* XSDB 1.6 primary navigation uses Microsoft's Windows icon fonts.
+   No custom navigation image overrides are used. */
+.fluent-icon {
+    font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets", "Segoe UI Symbol", sans-serif;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1;
+    speak: none;
+}
+
+.xsdb-top-nav {
+    gap: 8px;
+    align-items: flex-start;
+    overflow: visible;
+}
+
+.xsdb-top-nav .nav-icon-button {
+    width: 48px;
+    height: 48px;          /* mesma largura para manter o círculo */
+    min-width: 48px;
+    padding: 2px 2px 4px;  /* reduzi o padding */
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;              /* reduzi o espaçamento entre ícone e texto */
+    background: transparent;
+    transition:
+        background .13s var(--ease),
+        transform .14s var(--ease),
+        filter .13s ease;
+}
+.xsdb-top-nav .nav-icon-button.active {
+    background: rgba(0, 0, 0, .24);
+}
+
+.xsdb-top-nav .nav-icon-button:hover,
+.xsdb-top-nav .nav-icon-button.focused {
+    background: rgba(0, 0, 0, .32);
+    transform: translateY(-1px);
+}
+
+.xsdb-top-nav .nav-icon-button:active {
+    transform: translateY(0) scale(.99);
+}
+
+.nav-icon-visual {
+    width: 28px;
+    height: 27px;
+    display: grid;
+    place-items: center;
+}
+
+.nav-icon-visual .fluent-icon {
+    font-size: 23px;
+    color: rgba(255, 255, 255, .95);
+    transition: transform .14s var(--ease), opacity .13s ease;
+}
+
+/* Page names stay visible even when the item is idle. */
+.nav-button-label {
+    display: block;
+    max-width: 58px;
+    color: rgba(255, 255, 255, .84);
+    opacity: 1;
+    font-size: 9px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transform: translateY(0);
+    transition: color .13s ease, transform .14s var(--ease);
+}
+
+.nav-icon-button.active .nav-button-label {
+    color: #fff;
+}
+
+.nav-icon-button:hover .nav-button-label,
+.nav-icon-button.focused .nav-button-label {
+    color: #fff;
+    transform: translateY(-1px);
+}
+
+.nav-icon-button:hover .nav-icon-visual .fluent-icon,
+.nav-icon-button.focused .nav-icon-visual .fluent-icon {
+    transform: translateY(-1px);
+}
+
+.nav-icon-button.active .nav-icon-visual {
+    filter: drop-shadow(0 2px 7px rgba(0, 0, 0, .28));
+}
+
+@media (max-width: 720px) {
+    .xsdb-top-nav .nav-icon-button {
+        width: 49px;
+        min-width: 49px;
+    }
+
+    .nav-button-label {
+        font-size: 8px;
+        max-width: 47px;
+    }
+}

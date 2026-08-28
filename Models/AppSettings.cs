@@ -21,9 +21,6 @@ public sealed class AppSettings
     public int ControllerDeadzone { get; set; } = 16000;
     public int ControllerRepeatMs { get; set; } = 125;
     public bool MenuButtonOpensGuide { get; set; } = true;
-
-    // V7 UI preferences.
-    public string ControllerUiStyle { get; set; } = "xbox";
     public bool ShowProfileSelectorOnStartup { get; set; } = true;
 
     public bool DiscordRpc { get; set; } = true;
@@ -34,4 +31,6 @@ public sealed class AppSettings
     public string DiscordRpcSmallImageKey { get; set; } = "";
 
     public string NewsUrl { get; set; } = "";
+    public object NavigationIcons { get; internal set; }
+
 }
